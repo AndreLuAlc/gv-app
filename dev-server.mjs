@@ -36,8 +36,10 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     const [file, params] = resolveApi(url.pathname);
     if (!file || !fs.existsSync(path.join(root, file))) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"error":"Não encontrado."}'); }
-    let raw = '';
-    for await (const chunk of req) { raw += chunk; if (raw.length > 4.5e6) { res.writeHead(413); return res.end(); } }
+    // Junta os bytes e decodifica uma vez só: um acento dividido entre dois pedaços não vira "�".
+    const chunks = []; let size = 0;
+    for await (const chunk of req) { chunks.push(chunk); size += chunk.length; if (size > 4.5e6) { res.writeHead(413); return res.end(); } }
+    const raw = Buffer.concat(chunks).toString('utf8');
     req.query = Object.assign(Object.fromEntries(url.searchParams), params);
     try { req.body = raw && String(req.headers['content-type'] || '').includes('application/json') ? JSON.parse(raw) : {}; }
     catch { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end('{"error":"JSON inválido."}'); }

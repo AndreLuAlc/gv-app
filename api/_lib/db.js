@@ -55,6 +55,17 @@ const SCHEMA = [
      updated_by text)`,
   `create table if not exists gv_meta (key text primary key, value jsonb)`,
   `create table if not exists gv_login_attempts (ip text not null, ts timestamptz not null default now())`,
+  `create table if not exists gv_users (
+     id text primary key,
+     username text not null unique,
+     name text not null,
+     pass_hash text not null,
+     role text not null default 'user',
+     active boolean not null default true,
+     session_ver integer not null default 1,
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now(),
+     last_login timestamptz)`,
   `create index if not exists gv_login_attempts_idx on gv_login_attempts (ip, ts)`
 ];
 

@@ -1,25 +1,24 @@
 import { route, HttpError } from './_lib/http.js';
-import { setSession, passwordMatches } from './_lib/auth.js';
+import { setSession, verifyPassword } from './_lib/auth.js';
 import { db } from './_lib/db.js';
-import { text, clientIp } from './_lib/validate.js';
-
-const MAX_TRIES = 10; // por IP a cada 15 minutos
+import { text, loginName } from './_lib/validate.js';
+import { checkLimit, recordFailure, clearFailures } from './_lib/limit.js';
 
 export default route({
   async POST({ req, res, body }) {
-    const name = text(body.name, 60, 'nome').trim();
-    if (!name) throw new HttpError(400, 'Informe seu nome.');
+    const username = loginName(text(body.username, 60, 'usuário'));
+    if (!username) throw new HttpError(400, 'Informe seu usuário.');
     const d = await db();
-    const ip = clientIp(req);
-    const [{ n }] = await d.query(`select count(*)::int as n from gv_login_attempts where ip = $1 and ts > now() - interval '15 minutes'`, [ip]);
-    if (n >= MAX_TRIES) throw new HttpError(429, 'Muitas tentativas. Aguarde 15 minutos e tente de novo.');
-    if (!passwordMatches(body.password)) {
-      await d.query(`insert into gv_login_attempts (ip) values ($1)`, [ip]);
-      await d.query(`delete from gv_login_attempts where ts < now() - interval '1 day'`);
-      throw new HttpError(401, 'Senha incorreta.');
+    const ip = await checkLimit(d, req);
+    const [u] = await d.query(`select id, username, name, role, pass_hash, session_ver from gv_users where username = $1 and active`, [username]);
+    const ok = await verifyPassword(body.password, u && u.pass_hash);
+    if (!u || !ok) {
+      await recordFailure(d, ip);
+      throw new HttpError(401, 'Usuário ou senha incorretos.');
     }
-    await d.query(`delete from gv_login_attempts where ip = $1`, [ip]);
-    setSession(res, name);
-    return { name };
+    await clearFailures(d, ip);
+    await d.query(`update gv_users set last_login = now() where id = $1`, [u.id]);
+    setSession(res, u);
+    return { name: u.name };
   }
 }, { auth: false });

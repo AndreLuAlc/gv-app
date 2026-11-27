@@ -397,7 +397,7 @@
   }
 
   /* ---------- Aplicação (usuário, sincronização, avisos) ---------- */
-  .who { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .who { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; flex-wrap: wrap; justify-content: flex-end; }
   .who b { font-weight: 700; }
   .sync { display: inline-flex; align-items: center; gap: 6px; opacity: .95; }
   .sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; opacity: .9; }
@@ -426,3 +426,27 @@
   .login-card .btn { width: 100%; padding: 12px; font-size: 15px; }
   .form-error { color: var(--late); font-weight: 700; font-size: 14px; min-height: 20px; margin: 4px 0 12px; }
   @media (max-width: 800px) { .login-page { grid-template-columns: 1fr; } .login-brand { padding: 32px 24px; } .login-brand h1 { font-size: 30px; } }
+  .login-hint { margin: 14px 0 0 !important; font-size: 13px; text-align: center; }
+
+  /* ---------- Janelas: trocar senha e usuários ---------- */
+  dialog.modal { border: 0; padding: 0; border-radius: 12px; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+    background: var(--bg); color: var(--text); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  dialog.modal.modal-wide { width: min(980px, calc(100vw - 32px)); }
+  dialog.modal::backdrop { background: rgba(20, 26, 33, .45); }
+  .md-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .md-head h2 { margin: 0; font-size: 20px; color: var(--title); }
+  .md-body { padding: 18px 20px 22px; }
+  .md-stack { display: grid; gap: 12px; margin-bottom: 6px; }
+  .md-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 14px; }
+  .md-hint { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .us-new { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; }
+  .us-new h3 { margin: 0 0 12px; font-size: 15px; color: var(--title); }
+  .us-list-wrap { overflow-x: auto; }
+  .us-list td { white-space: nowrap; }
+  .us-list td .ctl { width: auto; }
+  .us-list tr.off td { color: var(--muted); }
+  .us-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+  .us-actions .ctl { width: 150px; }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--soft); color: var(--muted); }
+  .tag.on { background: rgba(18,148,90,.12); color: var(--ok); }
+  @media (max-width: 800px) { .md-grid { grid-template-columns: 1fr 1fr; } }

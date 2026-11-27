@@ -6,7 +6,7 @@ Aplicação web do time de Geração de Valor, com três abas:
 - **Perguntas e Respostas:** o roteiro da agenda de valor, salvo por cliente, com impressão em PDF.
 - **Clientes:** o painel por etapa. Os cards são arrastáveis, têm os marcos P/C/T e abrem uma ficha com resumo, jornada, cronograma, checklist Pré Go-Live, tarefas, apontamentos e agenda de valor.
 
-Todos os dados ficam num banco Postgres e são compartilhados entre todos que entram com a senha do time. O painel se atualiza sozinho a cada 15 segundos.
+Todos os dados ficam num banco Postgres e são compartilhados entre todos os usuários do time. O painel se atualiza sozinho a cada 15 segundos.
 
 ## Estrutura
 
@@ -27,11 +27,12 @@ vercel.json        cabeçalhos de segurança e URLs limpas
    - A Vercel serve a pasta `public` e transforma `api/` em funções automaticamente.
 3. **Crie o banco.** No projeto, abra a aba **Storage** e crie um banco **Postgres (Neon)** conectado a este projeto. A Vercel cria sozinha a variável `DATABASE_URL`.
 4. **Configure as variáveis.** Em **Settings → Environment Variables**:
-   - `APP_PASSWORD`: a senha que o time vai usar para entrar.
+   - `APP_PASSWORD`: a senha do time. Ela só é usada no primeiro acesso, para criar a conta do primeiro administrador.
    - `SESSION_SECRET`: uma chave aleatória longa. Para gerar uma, rode `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
    - `SEED_DEMO` (opcional): `false` para começar com o painel vazio. Sem essa variável, o painel começa com os 29 clientes do quadro de 25/11/2026.
 5. **Publique de novo.** Faça um **Redeploy** para as variáveis valerem.
-6. **Teste o acesso.** Abra o endereço do projeto, entre com seu nome e a senha do time, e compartilhe o link com o time.
+6. **Faça o primeiro acesso.** Abra o endereço do projeto. Como ainda não há usuários, aparece a tela **Primeiro acesso**: informe a senha do time (`APP_PASSWORD`), seu nome, um usuário e uma senha. Essa conta vira administradora.
+7. **Crie as contas do time.** No app, clique em **Usuários**, crie uma conta para cada pessoa e passe o usuário e a senha inicial para ela.
 
 As tabelas são criadas sozinhas no primeiro acesso.
 
@@ -56,8 +57,12 @@ Sem `DATABASE_URL`, o servidor local usa um banco embutido na pasta `.data/`. Co
 
 ## Segurança
 
-- O acesso é por uma senha única do time.
-  - A sessão fica num cookie `httpOnly` assinado, válido por 30 dias.
+- Cada pessoa entra com o próprio usuário e senha.
+  - Só administradores criam contas, pelo botão **Usuários**. Lá também dá para mudar o perfil (Usuário ou Administrador), redefinir a senha e desativar uma pessoa. Contas não são excluídas, para manter o histórico.
+  - O app sempre mantém pelo menos um administrador ativo, e ninguém consegue desativar a própria conta.
+  - Cada pessoa troca a própria senha em **Trocar senha**.
+  - As senhas ficam guardadas com hash `scrypt`, nunca em texto.
+  - A sessão fica num cookie `httpOnly` assinado, válido por 30 dias. Redefinir a senha ou desativar a conta derruba as sessões abertas dessa pessoa.
   - Trocar o `SESSION_SECRET` desconecta todo mundo.
   - O login bloqueia um IP por 15 minutos depois de 10 tentativas erradas.
 - Todas as rotas da API exigem sessão.
@@ -67,4 +72,4 @@ Sem `DATABASE_URL`, o servidor local usa um banco embutido na pasta `.data/`. Co
 - O front-end escapa todo texto antes de exibir. O `vercel.json` aplica CSP, HSTS e outros cabeçalhos de segurança.
 - Faça backups pelo botão **Exportar backup**, além dos backups automáticos do Neon.
 
-Se mais tarde vocês precisarem de logins individuais ou de permissões diferentes por pessoa (por exemplo, só líderes excluírem clientes), a autenticação está concentrada em `api/_lib/auth.js` e pode ser trocada por um provedor como Microsoft Entra ID ou Google.
+Se mais tarde vocês precisarem de permissões diferentes por pessoa (por exemplo, só administradores excluírem clientes), o perfil de cada usuário já chega nas rotas da API (`user.role`). Para entrar com a conta da empresa (Microsoft Entra ID ou Google), a autenticação está concentrada em `api/_lib/auth.js` e `api/_lib/http.js`.

@@ -3,7 +3,7 @@ import { route, HttpError } from './_lib/http.js';
 import { db } from './_lib/db.js';
 import { id as validId, json } from './_lib/validate.js';
 
-const key = (raw, user) => raw === 'draft' ? 'draft:' + user.name.toLowerCase().slice(0, 60) : validId(raw);
+const key = (raw, user) => raw === 'draft' ? 'draft:' + user.username : validId(raw);
 
 export default route({
   async GET({ query, user }) {

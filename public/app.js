@@ -91,7 +91,7 @@
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); }
 
   /* ================================================================ API */
-  const ME = { name: '' };
+  const ME = { id: '', username: '', name: '', role: 'user' };
   async function api(path, opts) {
     const { method = 'GET', body } = opts || {};
     let res;
@@ -200,6 +200,118 @@
     await Promise.allSettled([flush(), flushQa()]);
     try { await api('/api/logout', { method: 'POST', body: {} }); } catch (e) { /* segue para o login */ }
     location.href = '/login';
+  });
+
+  /* ================================================================ conta: trocar senha e usuários */
+  $$('dialog.modal [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+  const dlgPw = $('#dlgPassword'), pwForm = $('#pwForm');
+  $('#btnPassword').addEventListener('click', () => { pwForm.reset(); $('#pw-err').textContent = ''; dlgPw.showModal(); $('#pw-cur').focus(); });
+  pwForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('#pw-err'), btn = $('#pw-save');
+    const current = $('#pw-cur').value, password = $('#pw-new').value;
+    if (!current) { err.textContent = 'Informe a senha atual.'; $('#pw-cur').focus(); return; }
+    if (password.length < 8) { err.textContent = 'A nova senha precisa ter pelo menos 8 caracteres.'; $('#pw-new').focus(); return; }
+    if (password !== $('#pw-new2').value) { err.textContent = 'As senhas não são iguais.'; $('#pw-new2').focus(); return; }
+    err.textContent = ''; btn.disabled = true;
+    try {
+      await api('/api/password', { method: 'POST', body: { current, password } });
+      dlgPw.close(); toast('Senha alterada.');
+    } catch (e2) { err.textContent = e2.message; }
+    finally { btn.disabled = false; }
+  });
+
+  const dlgUs = $('#dlgUsers');
+  let users = [];
+  const ROLE_N = { admin: 'Administrador', user: 'Usuário' };
+  const isMark = c => c.charCodeAt(0) >= 0x300 && c.charCodeAt(0) <= 0x36f; // acentos soltos depois do NFD
+  const loginName = v => Array.from(v.normalize('NFD')).filter(c => !isMark(c)).join('').trim().toLowerCase();
+  function userRow(u) {
+    const self = u.id === ME.id;
+    return `<tr data-id="${esc(u.id)}" class="${u.active ? '' : 'off'}">
+      <td><b>${esc(u.name)}</b>${self ? ' <span class="tag">você</span>' : ''}</td>
+      <td>${esc(u.username)}</td>
+      <td><select class="ctl" data-act="role" aria-label="Perfil de ${esc(u.name)}">${Object.keys(ROLE_N).map(r => `<option value="${r}"${r === u.role ? ' selected' : ''}>${ROLE_N[r]}</option>`).join('')}</select></td>
+      <td><span class="tag${u.active ? ' on' : ''}">${u.active ? 'Ativo' : 'Inativo'}</span></td>
+      <td>${u.last_login ? esc(fmtTs(u.last_login)) : '—'}</td>
+      <td><div class="us-actions">
+        <button type="button" class="btn btn-sm" data-act="rename">Editar nome</button>
+        ${self ? '' : `<button type="button" class="btn btn-sm" data-act="reset">Redefinir senha</button>
+        <button type="button" class="btn btn-sm${u.active ? ' btn-danger' : ''}" data-act="toggle">${u.active ? 'Desativar' : 'Reativar'}</button>`}
+      </div></td></tr>`;
+  }
+  function renderUsers() {
+    $('#usRows').innerHTML = users.length ? users.map(userRow).join('') : '<tr><td colspan="6" class="loading">Nenhum usuário.</td></tr>';
+  }
+  async function loadUsers() {
+    try { users = await api('/api/users'); renderUsers(); }
+    catch (e) { $('#usRows').innerHTML = `<tr><td colspan="6" class="loading">${esc(e.message)}</td></tr>`; }
+  }
+  async function patchUser(body) {
+    try {
+      const u = await api('/api/users', { method: 'PATCH', body });
+      users = users.map(x => x.id === u.id ? u : x); renderUsers(); return u;
+    } catch (e) { toast(e.message); renderUsers(); return null; }
+  }
+  $('#btnUsers').addEventListener('click', () => { $('#usNew').reset(); $('#un-err').textContent = ''; dlgUs.showModal(); loadUsers(); });
+
+  $('#usNew').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('#un-err'), btn = $('#un-save');
+    const body = { name: $('#un-name').value.trim(), username: loginName($('#un-user').value), password: $('#un-pass').value, role: $('#un-role').value };
+    if (!body.name) { err.textContent = 'Informe o nome.'; $('#un-name').focus(); return; }
+    if (!/^[a-z0-9._-]{3,40}$/.test(body.username)) { err.textContent = 'Usuário: de 3 a 40 letras, números, ponto, hífen ou sublinhado, sem espaços.'; $('#un-user').focus(); return; }
+    if (body.password.length < 8) { err.textContent = 'A senha inicial precisa ter pelo menos 8 caracteres.'; $('#un-pass').focus(); return; }
+    err.textContent = ''; btn.disabled = true;
+    try {
+      const u = await api('/api/users', { method: 'POST', body });
+      users.push(u); renderUsers(); $('#usNew').reset(); $('#un-name').focus();
+      toast(`Usuário ${u.username} criado.`);
+    } catch (e2) { err.textContent = e2.message; }
+    finally { btn.disabled = false; }
+  });
+
+  $('#usRows').addEventListener('change', e => {
+    if (e.target.dataset.act !== 'role') return;
+    patchUser({ id: e.target.closest('tr').dataset.id, role: e.target.value }).then(u => { if (u) toast('Perfil alterado.'); });
+  });
+  $('#usRows').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT') return;
+    const tr = b.closest('tr'), u = users.find(x => x.id === tr.dataset.id); if (!u) return;
+    const box = $('.us-actions', tr);
+    if (b.dataset.act === 'toggle') {
+      if (u.active && !confirm(`Desativar ${u.name}? A pessoa não vai mais conseguir entrar. O histórico dela continua no app.`)) return;
+      patchUser({ id: u.id, active: !u.active }).then(r => { if (r) toast(r.active ? 'Usuário reativado.' : 'Usuário desativado.'); });
+    } else if (b.dataset.act === 'reset') {
+      box.innerHTML = `<input class="ctl" type="text" data-new-pass placeholder="Nova senha (mín. 8)" minlength="8" autocomplete="off" aria-label="Nova senha de ${esc(u.name)}">
+        <button type="button" class="btn btn-sm btn-primary" data-act="resetSave">Salvar</button>
+        <button type="button" class="btn btn-sm" data-act="resetCancel">Cancelar</button>`;
+      $('[data-new-pass]', box).focus();
+    } else if (b.dataset.act === 'rename') {
+      box.innerHTML = `<input class="ctl" type="text" data-new-name maxlength="60" autocomplete="off" aria-label="Novo nome de ${esc(u.name)}">
+        <button type="button" class="btn btn-sm btn-primary" data-act="renameSave">Salvar</button>
+        <button type="button" class="btn btn-sm" data-act="resetCancel">Cancelar</button>`;
+      const inp = $('[data-new-name]', box); inp.value = u.name; inp.select();
+    } else if (b.dataset.act === 'renameSave') {
+      const name = $('[data-new-name]', box).value.trim();
+      if (!name) { toast('Informe o nome.'); return; }
+      patchUser({ id: u.id, name }).then(r => {
+        if (!r) return;
+        toast('Nome alterado.');
+        if (r.id === ME.id) { ME.name = r.name; $('#whoName').textContent = r.name; }
+      });
+    } else if (b.dataset.act === 'resetCancel') {
+      renderUsers();
+    } else if (b.dataset.act === 'resetSave') {
+      const pw = $('[data-new-pass]', box).value;
+      if (pw.length < 8) { toast('A nova senha precisa ter pelo menos 8 caracteres.'); return; }
+      patchUser({ id: u.id, password: pw }).then(r => { if (r) toast(`Senha de ${r.name} redefinida.`); });
+    }
+  });
+  $('#usRows').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches('[data-new-pass]')) { e.preventDefault(); $('[data-act="resetSave"]', e.target.closest('tr')).click(); }
+    if (e.key === 'Enter' && e.target.matches('[data-new-name]')) { e.preventDefault(); $('[data-act="renameSave"]', e.target.closest('tr')).click(); }
   });
 
   /* ================================================================ roteiro */
@@ -925,7 +1037,8 @@
     setSync('loading');
     try {
       const me = await api('/api/me');
-      ME.name = me.name; $('#whoName').textContent = me.name;
+      Object.assign(ME, me); $('#whoName').textContent = me.name;
+      $('#btnUsers').hidden = me.role !== 'admin';
       await reloadAll();
       fillQaSelect();
       showTab(location.hash.slice(1) || 'roteiro');

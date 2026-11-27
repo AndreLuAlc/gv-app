@@ -58,6 +58,33 @@ export function clientPatch(p) {
   return out;
 }
 
+// Usuários
+export const ROLES = ['admin', 'user'];
+// "André.Lima" → "andre.lima": tira acentos e cedilha e passa para minúsculas.
+const isMark = c => c.charCodeAt(0) >= 0x300 && c.charCodeAt(0) <= 0x36f; // acentos soltos depois do NFD
+export const loginName = v => Array.from((typeof v === 'string' ? v : '').normalize('NFD')).filter(c => !isMark(c)).join('').trim().toLowerCase();
+const BAD_CHAR = String.fromCharCode(0xFFFD); // "�": texto que chegou com codificação errada
+export function username(v) {
+  const u = loginName(v);
+  if (!/^[a-z0-9._-]{3,40}$/.test(u)) throw new HttpError(400, 'Usuário inválido: use de 3 a 40 letras, números, ponto, hífen ou sublinhado, sem espaços.');
+  return u;
+}
+export function password(v, field = 'senha') {
+  if (typeof v !== 'string' || v.length < 8) throw new HttpError(400, `A ${field} precisa ter pelo menos 8 caracteres.`);
+  if (v.length > 200) throw new HttpError(400, `A ${field} pode ter no máximo 200 caracteres.`);
+  return v;
+}
+export function displayName(v) {
+  const n = text(v, 60, 'nome').normalize('NFC').trim();
+  if (!n) throw new HttpError(400, 'Informe o nome.');
+  if (n.includes(BAD_CHAR)) throw new HttpError(400, 'O nome chegou com caracteres inválidos. Digite de novo, com os acentos.');
+  return n;
+}
+export function role(v) {
+  if (!ROLES.includes(v)) throw new HttpError(400, 'Perfil inválido.');
+  return v;
+}
+
 export function clientIp(req) {
   const xf = String(req.headers['x-forwarded-for'] || '');
   return (xf.split(',')[0] || req.socket?.remoteAddress || 'local').trim().slice(0, 64);
