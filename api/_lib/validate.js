@@ -60,7 +60,7 @@ export function clientPatch(p) {
 
 // Usuários
 export const ROLES = ['admin', 'user'];
-// "André.Lima" → "andre.lima": tira acentos e cedilha e passa para minúsculas.
+// "João.Ávila" → "joao.avila": tira acentos e cedilha e passa para minúsculas.
 const isMark = c => c.charCodeAt(0) >= 0x300 && c.charCodeAt(0) <= 0x36f; // acentos soltos depois do NFD
 export const loginName = v => Array.from((typeof v === 'string' ? v : '').normalize('NFD')).filter(c => !isMark(c)).join('').trim().toLowerCase();
 const BAD_CHAR = String.fromCharCode(0xFFFD); // "�": texto que chegou com codificação errada
