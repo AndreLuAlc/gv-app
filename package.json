@@ -1,0 +1,17 @@
+{
+  "name": "geracao-de-valor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "nstech | Geração de Valor — roteiro, agendas de valor e painel de clientes",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node dev-server.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.16"
+  }
+}

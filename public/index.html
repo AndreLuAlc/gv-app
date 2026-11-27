@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geração de Valor | nstech</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+
+<header class="app-head">
+  <div class="deco"></div><div class="deco2"></div>
+  <div class="app-head-inner">
+    <div><div class="brand">nstech</div><div class="tagline">YOUR LOGISTICS ADVANTAGE</div></div>
+    <div class="app-title">Geração de Valor</div>
+    <div class="who">
+      <span class="sync" id="syncState" data-s="loading" role="status" aria-live="polite">Carregando…</span>
+      <span>Olá, <b id="whoName"></b></span>
+      <button type="button" class="btn-head" id="btnLogout">Sair</button>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Seções">
+      <button class="tab" role="tab" id="tab-roteiro" aria-controls="panel-roteiro" data-tab="roteiro">Roteiro</button>
+      <button class="tab" role="tab" id="tab-perguntas" aria-controls="panel-perguntas" data-tab="perguntas">Perguntas e Respostas</button>
+      <button class="tab" role="tab" id="tab-clientes" aria-controls="panel-clientes" data-tab="clientes">Clientes</button>
+    </nav>
+  </div>
+</header>
+
+<!-- =============================== ROTEIRO =============================== -->
+<div class="panel" id="panel-roteiro" role="tabpanel" aria-labelledby="tab-roteiro">
+<main class="wrap">
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">O CONCEITO</div>
+      <h2>O que é Geração de Valor</h2>
+      <p>O projeto não termina quando o sistema entra em operação. Geração de Valor acompanha valor e experiência ao longo da jornada, antecipa gaps e torna o encerramento uma consequência do processo.</p>
+    </div>
+    <blockquote class="quote">Implantar é entregar uma solução. Gerar valor é garantir que essa solução faça a diferença.
+      <small>Mais do que concluir projetos, garantir que o cliente reconheça, utilize e evolua com a solução.</small></blockquote>
+    <div class="grid-3" style="margin-top:16px">
+      <div class="card a-red"><h3>Cenário atual</h3><p>Projetos podem permanecer no fluxo de Implantação após o Go-Live, consumindo capacidade e acumulando pendências.</p></div>
+      <div class="card a-orange"><h3>Desafio</h3><p>A entrega técnica nem sempre garante que o cliente reconheça, utilize e obtenha os resultados esperados.</p></div>
+      <div class="card a-teal"><h3>Oportunidade</h3><p>Acompanhar valor e experiência ao longo da jornada, antecipando gaps e tornando o encerramento consequência do processo.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">MUDANÇA DE ABORDAGEM</div>
+      <h2>De uma atuação reativa para uma atuação preventiva</h2>
+    </div>
+    <div class="compare">
+      <div class="card a-orange"><h3>Modelo reativo</h3><p class="flowline">Go-Live → projeto permanece aberto → identificação tardia de gaps → busca por pendências → TEP.</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="card a-teal"><h3>Modelo preventivo</h3><p class="flowline">Implementação → validação contínua → ações sobre gaps → consolidação de resultados → TEP.</p></div>
+    </div>
+    <p class="center-note">O TEP deixa de ser uma cobrança no final e passa a ser a formalização de uma jornada validada.</p>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">JORNADA</div>
+      <h2>Ativação de Valor ao longo da implantação</h2>
+      <p>O acompanhamento é distribuído pelas etapas. No Handoff (D+15), a Implantação passa o bastão para a Ativação de Valor.</p>
+    </div>
+    <div class="journey" id="journeyStatic"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">IDENTIDADE</div>
+      <h2>Missão, visão e princípios</h2>
+    </div>
+    <div class="grid-2">
+      <div class="card a-red"><h3>Missão</h3><p>Garantir que os clientes reconheçam, utilizem e obtenham valor real das soluções implantadas, conectando a entrega às necessidades do negócio.</p></div>
+      <div class="card a-teal"><h3>Visão</h3><p>Construir uma cultura de geração de valor em todos os produtos e projetos, tornando o valor percebido pelo cliente uma medida do sucesso.</p></div>
+    </div>
+    <div class="pills" style="margin-top:14px">
+      <span class="pill">Foco no cliente</span><span class="pill">Compromisso com resultados</span><span class="pill">Proatividade</span>
+      <span class="pill">Transparência</span><span class="pill">Melhoria contínua</span><span class="pill">Responsabilidade pela entrega</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">ANTES DE COMEÇAR</div>
+      <h2>Como conduzir a agenda</h2>
+      <p>O objetivo da primeira agenda é entender como o cliente usa o KMM5, o que já gerou resultado e quais gaps precisam de ação.</p>
+    </div>
+    <div class="grid-4">
+      <div class="card a-red"><h3>Deixe o cliente falar</h3><p>Comece pelas perguntas abertas. O checklist confirma e complementa o que surgiu.</p></div>
+      <div class="card a-orange"><h3>Peça exemplos</h3><p>Qual relatório, qual rotina, qual integração e quem usa no dia a dia.</p></div>
+      <div class="card a-teal"><h3>Registre o motivo</h3><p>Todo “Não” ou “Parcialmente” precisa de comentário e vira um gap no encerramento.</p></div>
+      <div class="card a-blue"><h3>Não prometa na hora</h3><p>Registre, defina responsável e prazo, e retorne ao cliente com a resposta.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">PASSO A PASSO</div>
+      <h2>Como puxar a agenda com o cliente</h2>
+      <p>Sugestão de sequência para uma agenda de cerca de uma hora, com exemplos de fala. Adapte as palavras ao seu jeito e ao perfil do cliente.</p>
+    </div>
+    <div class="steps">
+      <div class="card step a-red">
+        <div class="step-side"><div class="step-num">1</div><h3>Quebrar o gelo</h3><div class="dur">Cerca de 5 minutos</div></div>
+        <div class="step-body">
+          <p class="tip">Comece pela pessoa e pela operação, não pelo sistema. O objetivo é criar um clima de conversa, não de auditoria.</p>
+          <p class="say">“Antes de entrar no sistema, me conta: como está a operação de vocês neste momento? Qual tem sido o maior desafio do dia a dia?”</p>
+          <p class="say">“Vi que vocês entraram em produção em [data]. Como foram as primeiras semanas para a equipe?”</p>
+          <ul class="tight">
+            <li>Reconheça um marco conquistado: Go-Live, primeira emissão, uma integração que entrou.</li>
+            <li>Pergunte quem são as pessoas-chave de cada área e anote os nomes.</li>
+            <li>Se houver alguém novo na reunião, peça que se apresente e diga o que espera do sistema.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card step a-orange">
+        <div class="step-side"><div class="step-num">2</div><h3>Posicionar a agenda</h3><div class="dur">Cerca de 5 minutos</div></div>
+        <div class="step-body">
+          <p class="tip">Explique por que a agenda existe e deixe claro que é um espaço aberto e sem julgamento.</p>
+          <p class="say">“Independentemente do que já foi conversado com o gerente de projeto e com o analista de implantação, a Geração de Valor é o momento em que vocês podem abrir o coração. Queremos ouvir o que está faltando no escopo do projeto, como está o que foi entregue e como vocês se sentem em relação ao sistema, à usabilidade e ao atendimento.”</p>
+          <p class="say">“Não estamos aqui para defender o sistema. Estamos aqui para entender o que ainda impede vocês de terem o resultado que esperavam quando contrataram o KMM5.”</p>
+        </div>
+      </div>
+      <div class="card step a-teal">
+        <div class="step-side"><div class="step-num">3</div><h3>Escuta aberta</h3><div class="dur">Cerca de 25 minutos</div></div>
+        <div class="step-body">
+          <p class="tip">Use as perguntas abertas da aba Perguntas e Respostas. Vá do geral para o específico e deixe o cliente conduzir parte da conversa.</p>
+          <p class="say">“Pensando no motivo que levou vocês a escolher o KMM5: essa dor já foi resolvida? O que ainda falta?”</p>
+          <p class="say">“Você consegue me mostrar na tela como faz isso hoje?”</p>
+          <ul class="tight">
+            <li>Quando a resposta for curta, peça um exemplo: “Me dá um caso recente em que isso aconteceu?”</li>
+            <li>Repita com suas palavras para confirmar: “Então, se entendi bem, o problema é…”</li>
+            <li>Use o silêncio. Depois de uma pergunta, espere alguns segundos antes de completar.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card step a-blue">
+        <div class="step-side"><div class="step-num">4</div><h3>Checklist rápido</h3><div class="dur">Cerca de 15 minutos</div></div>
+        <div class="step-body">
+          <p class="tip">Passe pelo checklist para cobrir os temas que não surgiram na conversa. Em todo “Não” ou “Parcialmente”, pergunte o motivo.</p>
+          <p class="say">“Agora vou passar por alguns pontos rápidos para garantir que não deixamos nada de fora.”</p>
+          <p class="say">“Quando você diz que funciona em parte, o que está faltando para funcionar por completo?”</p>
+        </div>
+      </div>
+      <div class="card step a-navy">
+        <div class="step-side"><div class="step-num">5</div><h3>Encerrar com compromisso</h3><div class="dur">Cerca de 10 minutos</div></div>
+        <div class="step-body">
+          <p class="tip">Valide os gaps em voz alta, combine responsável e prazo, e marque a próxima agenda antes de desligar.</p>
+          <p class="say">“Para fechar, deixa eu repassar o que anotei: [gaps]. Ficou faltando alguma coisa?”</p>
+          <p class="say">“Há algo que não perguntamos e que você gostaria de trazer?”</p>
+          <p class="say">“Vou levar esses pontos para as áreas responsáveis e volto com o retorno até [data]. Já podemos deixar a próxima conversa agendada?”</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">SITUAÇÕES COMUNS</div>
+      <h2>Como reagir durante a conversa</h2>
+    </div>
+    <div class="grid-2">
+      <div class="card a-red"><h3>O cliente chega insatisfeito</h3>
+        <p>Acolha antes de explicar. Não defenda o sistema nem a equipe.</p>
+        <p class="say" style="margin-top:10px">“Entendo, e é exatamente isso que precisamos ouvir. Me conta com detalhes o que aconteceu para eu levar da forma certa.”</p></div>
+      <div class="card a-orange"><h3>O cliente responde só “está tudo bem”</h3>
+        <p>Troque a pergunta geral por uma específica e peça um exemplo.</p>
+        <p class="say" style="margin-top:10px">“Que bom. E se você pudesse mudar uma coisa no sistema amanhã, o que seria?”</p></div>
+      <div class="card a-teal"><h3>A conversa vira suporte técnico</h3>
+        <p>Registre o problema, combine o encaminhamento e volte para a pauta.</p>
+        <p class="say" style="margin-top:10px">“Anotei esse ponto e vou abrir com o time responsável hoje. Para aproveitar nosso tempo, posso seguir com as outras perguntas?”</p></div>
+      <div class="card a-blue"><h3>O cliente pede algo fora do escopo</h3>
+        <p>Não negue nem prometa. Registre como oportunidade e diga quem vai avaliar.</p>
+        <p class="say" style="margin-top:10px">“Faz sentido para a operação de vocês. Vou registrar e levar para avaliação, e trago o retorno sobre o que é possível.”</p></div>
+    </div>
+    <div class="card a-navy" style="margin-top:16px"><h3>Evite durante a agenda</h3>
+      <ul class="tight">
+        <li>Prometer prazos ou soluções sem validar com a área responsável.</li>
+        <li>Culpar outras áreas, o gerente de projeto ou o próprio cliente.</li>
+        <li>Responder às críticas com justificativas técnicas longas.</li>
+        <li>Encerrar sem combinar responsável, prazo e data da próxima agenda.</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<!-- =============================== PERGUNTAS =============================== -->
+<div class="panel" id="panel-perguntas" role="tabpanel" aria-labelledby="tab-perguntas">
+  <div class="actionbar">
+    <div class="qa-who">
+      <label class="lbl" for="qaClient" style="margin:0">Agenda do cliente</label>
+      <select class="ctl" id="qaClient"></select>
+    </div>
+    <span class="grow" id="qaStatus">As respostas são salvas automaticamente e ficam disponíveis para todo o time.</span>
+    <button type="button" class="btn" id="btnClear">Limpar respostas</button>
+    <button type="button" class="btn btn-primary" id="btnPrint">Imprimir / salvar PDF</button>
+  </div>
+
+  <div class="cover print-only">
+    <div class="deco d1"></div><div class="deco d2"></div><div class="deco d3"></div>
+    <div class="cover-inner">
+      <div class="brand">nstech</div>
+      <div class="tagline">YOUR LOGISTICS ADVANTAGE</div>
+      <div class="rule"></div>
+      <h1>PRIMEIRA AGENDA DE<br>GERAÇÃO DE VALOR</h1>
+      <p class="lead">Roteiro de perguntas ao cliente</p>
+      <dl class="cover-meta print-only">
+        <dt>Cliente</dt><dd data-mirror="cliente"></dd>
+        <dt>Data da agenda</dt><dd data-mirror="data"></dd>
+        <dt>Produto(s)</dt><dd data-mirror="produtos"></dd>
+        <dt>Etapa da jornada</dt><dd data-mirror="etapa"></dd>
+        <dt>Analista responsável</dt><dd data-mirror="analista"></dd>
+        <dt>Participantes do cliente</dt><dd data-mirror="part_cliente"></dd>
+        <dt>Participantes nstech</dt><dd data-mirror="part_nstech"></dd>
+      </dl>
+    </div>
+    <div class="cover-foot">GERAÇÃO DE VALOR&nbsp;&nbsp;|&nbsp;&nbsp;nstech</div>
+  </div>
+
+  <table class="frame">
+    <thead><tr><td>
+      <div class="ph print-only">
+        <span class="doc">PRIMEIRA AGENDA DE GERAÇÃO DE VALOR<span data-mirror="cliente" data-prefix="  |  "></span></span>
+        <span class="badge">nstech</span>
+      </div>
+    </td></tr></thead>
+    <tfoot><tr><td>
+      <div class="pf print-only">nstech&nbsp;&nbsp;|&nbsp;&nbsp;Geração de Valor&nbsp;&nbsp;|&nbsp;&nbsp;Roteiro da primeira agenda</div>
+    </td></tr></tfoot>
+    <tbody><tr><td>
+  <main class="wrap">
+
+    <section class="screen-only" aria-labelledby="h-ident">
+      <div class="sec-head">
+        <div class="eyebrow">IDENTIFICAÇÃO</div>
+        <h2 id="h-ident">Dados da agenda</h2>
+        <p>Esses dados aparecem na capa do PDF.</p>
+      </div>
+      <div class="card a-navy">
+        <div class="ident-grid">
+          <div><label class="lbl" for="f-cliente">Cliente</label><input class="ctl" id="f-cliente" data-key="cliente" type="text" autocomplete="off"></div>
+          <div><label class="lbl" for="f-data">Data da agenda</label><input class="ctl" id="f-data" data-key="data" type="date"></div>
+          <div><label class="lbl" for="f-analista">Analista responsável</label><input class="ctl" id="f-analista" data-key="analista" type="text"></div>
+          <div><label class="lbl" for="f-produtos">Produto(s) contratado(s)</label><input class="ctl" id="f-produtos" data-key="produtos" type="text" placeholder="Ex.: KMM5"></div>
+          <div><label class="lbl" for="f-etapa">Etapa da jornada</label><select class="ctl" id="f-etapa" data-key="etapa"></select></div>
+          <div></div>
+          <div class="wide"><label class="lbl" for="f-pc">Participantes do cliente (nome e área)</label><input class="ctl" id="f-pc" data-key="part_cliente" type="text"></div>
+          <div class="wide"><label class="lbl" for="f-pn">Participantes nstech</label><input class="ctl" id="f-pn" data-key="part_nstech" type="text"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page first" aria-labelledby="h-p1">
+      <div class="sec-head">
+        <div class="eyebrow">PARTE 1</div>
+        <h2 id="h-p1">Perguntas abertas</h2>
+        <p>Do geral para o específico: primeiro o motivo da compra e a percepção geral, depois integrações, treinamentos e processos.</p>
+      </div>
+      <div class="open-list" id="openList"></div>
+    </section>
+
+    <section class="page" aria-labelledby="h-p2">
+      <div class="sec-head">
+        <div class="eyebrow">PARTE 2</div>
+        <h2 id="h-p2">Checklist de uso e resultado</h2>
+        <p>Marque a resposta e, em todo “Não” ou “Parcialmente”, anote o motivo e quem foi citado.</p>
+      </div>
+      <div class="check" id="checkList"></div>
+    </section>
+
+    <section class="page" aria-labelledby="h-fim">
+      <div class="sec-head">
+        <div class="eyebrow">ENCERRAMENTO</div>
+        <h2 id="h-fim">Gaps e próximos passos</h2>
+        <p>Valide os gaps com o cliente antes de encerrar a agenda.</p>
+      </div>
+      <div class="close-grid">
+        <div class="card a-red full">
+          <h3>Há algo que não perguntamos e que você gostaria de trazer?</h3>
+          <label class="lbl" for="f-extra">Resposta do cliente</label>
+          <textarea class="ctl" id="f-extra" data-key="extra" data-lines="1" rows="2"></textarea>
+        </div>
+        <div class="card a-orange full">
+          <h3>Gaps identificados</h3>
+          <table class="gap-table">
+            <thead><tr><th>Gap</th><th>Origem</th><th>Responsável</th><th>Prazo</th><th>Status</th><th><span class="sr">Remover</span></th></tr></thead>
+            <tbody id="gapBody"></tbody>
+          </table>
+          <p class="empty-note" id="gapEmpty">Nenhum gap registrado. Use o botão abaixo ou “Adicionar aos gaps” no checklist.</p>
+          <button type="button" class="btn" id="btnAddGap">Adicionar gap</button>
+        </div>
+        <div class="card a-teal">
+          <h3>Pontos positivos citados pelo cliente</h3>
+          <label class="lbl" for="f-pos">Anotações</label>
+          <textarea class="ctl" id="f-pos" data-key="positivos" data-lines="2" rows="3"></textarea>
+        </div>
+        <div class="card a-blue">
+          <h3>Próxima agenda</h3>
+          <div class="next-grid">
+            <div><label class="lbl" for="f-prox">Data</label><input class="ctl" id="f-prox" data-key="proxima" type="date"></div>
+            <div><label class="lbl" for="f-pauta">Pauta prevista</label><textarea class="ctl" id="f-pauta" data-key="pauta" data-lines="2" rows="2"></textarea></div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Para gerar o PDF, clique em “Imprimir / salvar PDF” e escolha “Salvar como PDF” como destino. Campos vazios saem com linhas para preenchimento à mão.</p>
+    </section>
+
+  </main>
+    </td></tr></tbody>
+  </table>
+</div>
+
+<!-- =============================== CLIENTES =============================== -->
+<div class="panel" id="panel-clientes" role="tabpanel" aria-labelledby="tab-clientes">
+  <div class="actionbar">
+    <button type="button" class="btn btn-primary" id="btnNewClient">Novo projeto</button>
+    <input class="ctl search" id="search" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente">
+    <span class="grow">Arraste os cards entre as colunas para atualizar o status. Clique em um card para abrir a ficha. As alterações aparecem para todo o time.</span>
+    <button type="button" class="btn" id="btnExport">Exportar backup</button>
+    <button type="button" class="btn" id="btnImport">Importar dados</button>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+  </div>
+  <div class="board-head">
+    <div>
+      <h2>Implantação KMM5: <span>Status por etapa</span></h2>
+      <div class="board-sum" id="boardSum"></div>
+    </div>
+    <div class="legend">
+      <span><i class="dot off">·</i>Clique no P, C ou T do card para marcar</span>
+      <span><i class="dot p">P</i>Plantão (GL+7)</span>
+      <span><i class="dot c">C</i>Chamado (GL+15)</span>
+      <span><i class="dot t">T</i>Tombado (GL+21)</span>
+      <span><i class="churn" aria-hidden="true"></i>Risco churn</span>
+      <span class="kicons" style="margin:0;font-weight:400;font-size:12.5px"><span class="open" data-icon="task"></span>Tarefas em aberto</span>
+      <span class="kicons" style="margin:0;font-weight:400;font-size:12.5px"><span class="note-ic" data-icon="note"></span>Apontamentos</span>
+    </div>
+  </div>
+  <div class="board" id="board"><div class="loading">Carregando clientes…</div></div>
+</div>
+
+<dialog class="drawer" id="drawer" aria-labelledby="drName"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>
