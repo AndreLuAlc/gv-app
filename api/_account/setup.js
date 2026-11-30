@@ -1,10 +1,10 @@
 // Primeiro acesso: enquanto não existir nenhum usuário, quem souber a senha do time (APP_PASSWORD)
 // cria a conta do primeiro administrador. Depois disso, esta rota não cria mais nada.
-import { route, HttpError } from './_lib/http.js';
-import { setSession, hashPassword, teamPasswordMatches } from './_lib/auth.js';
-import { db, newId } from './_lib/db.js';
-import { username, password, displayName } from './_lib/validate.js';
-import { checkLimit, recordFailure, clearFailures } from './_lib/limit.js';
+import { route, HttpError } from '../_lib/http.js';
+import { setSession, hashPassword, teamPasswordMatches } from '../_lib/auth.js';
+import { db, newId } from '../_lib/db.js';
+import { username, password, displayName } from '../_lib/validate.js';
+import { checkLimit, recordFailure, clearFailures } from '../_lib/limit.js';
 
 async function hasUsers(d) {
   const rows = await d.query(`select 1 from gv_users limit 1`);

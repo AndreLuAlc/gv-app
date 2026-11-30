@@ -1,7 +1,7 @@
 // Substitui todos os dados pelos de um arquivo exportado (deste app ou da versão HTML anterior).
-import { route, HttpError } from './_lib/http.js';
-import { db, touchBoard, newId } from './_lib/db.js';
-import { clientPatch, id as validId, text, json, TIPOS, ID_RE, ATIVIDADES } from './_lib/validate.js';
+import { route, HttpError } from '../_lib/http.js';
+import { db, touchBoard, newId } from '../_lib/db.js';
+import { clientPatch, id as validId, text, json, TIPOS, ID_RE, ATIVIDADES } from '../_lib/validate.js';
 
 export default route({
   async POST({ body, user }) {

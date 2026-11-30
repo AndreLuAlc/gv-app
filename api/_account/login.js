@@ -1,8 +1,8 @@
-import { route, HttpError } from './_lib/http.js';
-import { setSession, verifyPassword } from './_lib/auth.js';
-import { db } from './_lib/db.js';
-import { text, loginName } from './_lib/validate.js';
-import { checkLimit, recordFailure, clearFailures } from './_lib/limit.js';
+import { route, HttpError } from '../_lib/http.js';
+import { setSession, verifyPassword } from '../_lib/auth.js';
+import { db } from '../_lib/db.js';
+import { text, loginName } from '../_lib/validate.js';
+import { checkLimit, recordFailure, clearFailures } from '../_lib/limit.js';
 
 export default route({
   async POST({ req, res, body }) {

@@ -14,8 +14,8 @@ Todos os dados ficam num banco Postgres e são compartilhados entre todos os usu
 
 ```
 public/            front-end estático (index.html, login.html, app.js, app.css)
-api/               funções serverless da Vercel (uma por rota)
-api/_lib/          banco, autenticação, validação e dados iniciais
+api/               funções serverless da Vercel (no plano Hobby, no máximo 12)
+api/_lib/, _account/, _backup/   código compartilhado e rotas agrupadas (pastas com _ não viram funções)
 dev-server.mjs     servidor local que imita a Vercel
 vercel.json        cabeçalhos de segurança e URLs limpas
 ```

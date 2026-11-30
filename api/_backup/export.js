@@ -1,5 +1,5 @@
-import { route } from './_lib/http.js';
-import { db } from './_lib/db.js';
+import { route } from '../_lib/http.js';
+import { db } from '../_lib/db.js';
 
 export default route({
   async GET() {

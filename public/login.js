@@ -16,11 +16,11 @@
   }
 
   try { const last = localStorage.getItem('gv-last-user'); if (last) $('username').value = last; } catch (e) { /* sem armazenamento */ }
-  fetch('/api/me', { credentials: 'same-origin' }).then(r => { if (r.ok) location.replace('/'); }).catch(() => {});
+  fetch('/api/account?op=me', { credentials: 'same-origin' }).then(r => { if (r.ok) location.replace('/'); }).catch(() => {});
   ($('username').value ? $('password') : $('username')).focus();
 
   // Sem nenhum usuário cadastrado, mostra o formulário de primeiro acesso.
-  fetch('/api/setup', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(d => {
+  fetch('/api/account?op=setup', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(d => {
     if (d && d.needed) { loginForm.hidden = true; setupForm.hidden = false; $('s-team').focus(); }
   }).catch(() => {});
 
@@ -32,7 +32,7 @@
     if (!password) { err.textContent = 'Informe sua senha.'; loginForm.password.focus(); return; }
     err.textContent = ''; btn.disabled = true; btn.textContent = 'Entrando…';
     try {
-      await post('/api/login', { username, password });
+      await post('/api/account?op=login', { username, password });
       try { localStorage.setItem('gv-last-user', username); } catch (e2) { /* sem armazenamento */ }
       location.replace('/');
     } catch (e3) {
@@ -53,7 +53,7 @@
     if (body.password !== f.password2.value) { err.textContent = 'As senhas não são iguais.'; f.password2.focus(); return; }
     err.textContent = ''; btn.disabled = true; btn.textContent = 'Criando…';
     try {
-      await post('/api/setup', body);
+      await post('/api/account?op=setup', body);
       try { localStorage.setItem('gv-last-user', body.username); } catch (e2) { /* sem armazenamento */ }
       location.replace('/');
     } catch (e3) {

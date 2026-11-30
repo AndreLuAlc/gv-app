@@ -207,7 +207,7 @@
 
   $('#btnLogout').addEventListener('click', async () => {
     await Promise.allSettled([flush(), flushQa()]);
-    try { await api('/api/logout', { method: 'POST', body: {} }); } catch (e) { /* segue para o login */ }
+    try { await api('/api/account?op=logout', { method: 'POST', body: {} }); } catch (e) { /* segue para o login */ }
     location.href = '/login';
   });
 
@@ -225,7 +225,7 @@
     if (password !== $('#pw-new2').value) { err.textContent = 'As senhas não são iguais.'; $('#pw-new2').focus(); return; }
     err.textContent = ''; btn.disabled = true;
     try {
-      await api('/api/password', { method: 'POST', body: { current, password } });
+      await api('/api/account?op=password', { method: 'POST', body: { current, password } });
       dlgPw.close(); toast('Senha alterada.');
     } catch (e2) { err.textContent = e2.message; }
     finally { btn.disabled = false; }
@@ -669,7 +669,7 @@
   $('#btnExport').addEventListener('click', async () => {
     try {
       await flush();
-      const data = await api('/api/export');
+      const data = await api('/api/backup');
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = `geracao-de-valor-${todayISO()}.json`;
@@ -689,7 +689,7 @@
       if (!confirm(`Importar ${d.clients.length} clientes? Todos os dados atuais do time serão substituídos pelos do arquivo, inclusive os registros de tempo.`)) return;
       try {
         await flush();
-        const res = await api('/api/import', { method: 'POST', body: d });
+        const res = await api('/api/backup', { method: 'POST', body: d });
         await reloadAll();
         toast(`${res.clients} clientes importados.`);
       } catch (err) { alert('Não foi possível importar: ' + err.message); }
@@ -1433,7 +1433,7 @@
   (async function init() {
     setSync('loading');
     try {
-      const me = await api('/api/me');
+      const me = await api('/api/account?op=me');
       Object.assign(ME, me); $('#whoName').textContent = me.name;
       loadRunning();
       $('#btnUsers').hidden = me.role !== 'admin';

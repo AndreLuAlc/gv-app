@@ -1,8 +1,8 @@
 // Troca da própria senha. Derruba as sessões abertas em outros aparelhos e mantém esta.
-import { route, HttpError } from './_lib/http.js';
-import { setSession, hashPassword, verifyPassword } from './_lib/auth.js';
-import { db } from './_lib/db.js';
-import { password } from './_lib/validate.js';
+import { route, HttpError } from '../_lib/http.js';
+import { setSession, hashPassword, verifyPassword } from '../_lib/auth.js';
+import { db } from '../_lib/db.js';
+import { password } from '../_lib/validate.js';
 
 export default route({
   async POST({ res, body, user }) {
