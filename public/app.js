@@ -14,7 +14,7 @@
   ];
   const COLS = [
     { id: 'iniciacao', n: 'Iniciação', s: 'KickOff · ASIS · BBP', bg: '#FCD7C2', fg: '#2B2B2B', ac: '#F5A06E', show: ['etapa', 'gl'] },
-    { id: 'onda1', n: 'Onda 1', s: 'Fluxo Logístico', bg: '#F9B48E', fg: '#2B2B2B', ac: '#F48C5A', wide: true, show: ['etapa', 'gl', 'chk'] },
+    { id: 'onda1', n: 'Onda 1', s: 'Fluxo Logístico', bg: '#F9B48E', fg: '#2B2B2B', ac: '#F48C5A', wide: true, show: ['etapa', 'gl'] },
     { id: 'golive', n: 'Go Live', s: 'Hypercare', bg: '#FFC20E', fg: '#2B2B2B', ac: '#FFC20E', show: ['gl', 'o2', 'o3'], pct: true },
     { id: 'onda2', n: 'Onda 2', s: 'Monitoramento', bg: '#F7822F', fg: '#FFFFFF', ac: '#F7822F', show: ['gl', 'o2', 'o3'], pct: true },
     { id: 'onda3', n: 'Onda 3', s: 'Frota', bg: '#F2501C', fg: '#FFFFFF', ac: '#F2501C', show: ['gl', 'o2', 'o3'], pct: true },
@@ -39,6 +39,10 @@
     { id: 's11', t: '11. Mapa de riscos e impeditivos', d: 'Antes de iniciar a atuação no projeto:', items: ['É de conhecimento algum impeditivo para o Go-Live?', 'Existem riscos que podem comprometer o cronograma?', 'Existem dependências de outras áreas?', 'Existem dependências do cliente?', 'Existem dependências de terceiros/fornecedores?', 'Existem integrações ou desenvolvimentos críticos pendentes?', 'Existe algum ponto que ainda não possui responsável definido?'] }
   ];
   const CHK_TOTAL = CHK.reduce((n, s) => n + (s.items ? s.items.length : 0), 0);
+  const CHK_KEYS = CHK.flatMap(s => (s.items || []).map((_, i) => `${s.id}_${i}`));
+  const CHK_NAME = 'Checklist de Geração de Valor';
+  const ATIVIDADES = ['Agenda de valor com o cliente', 'Preparação de agenda', 'Checklist de Geração de Valor', 'Acompanhamento / follow-up',
+    'Reunião interna', 'Análise de chamados', 'Treinamento', 'Documentação / relatório', 'Outros'];
   const MARCOS = [
     { k: 'p', l: 'P', n: 'Plantão', off: 7, chk: 's6_0', cor: '#2563C9' },
     { k: 'c', l: 'C', n: 'Chamado', off: 15, chk: 's6_1', cor: '#F2A900' },
@@ -49,7 +53,8 @@
   const BALDES = ['Tarefas pendentes', 'Em andamento', 'Concluídas'];
   const TIPOS = ['Observação', 'Pendência', 'Risco', 'Feedback do cliente', 'Agenda realizada'];
   const ICON_TASK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.3 2.3 4.7-4.8"/></svg>';
-  const ICON_NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg>';
+  const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.8 1.8L9 5"/><path d="M4 12.5l1.8 1.8L9 11"/><path d="M4 18.5l1.8 1.8L9 17"/><path d="M12.5 7h7.5M12.5 13h7.5M12.5 19h7.5"/></svg>';
+  const ICON_NOTE ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg>';
 
   const OPEN = [
     { q: 'O que levou a empresa a escolher o KMM5? Essa necessidade já está sendo atendida?', p: 'O que ainda falta para considerar essa dor resolvida?', c: 'a-red' },
@@ -129,6 +134,8 @@
     return c;
   }
   const byId = id => state.clients.find(c => c.id === id);
+  const active = () => state.clients.filter(c => !c.concluido);
+  const concluded = () => state.clients.filter(c => c.concluido);
   const sortClients = () => state.clients.sort((a, b) => a._pos - b._pos);
 
   // fila de alterações por cliente (envia só os campos alterados)
@@ -176,7 +183,7 @@
   }
 
   /* ================================================================ abas */
-  const TABS = ['roteiro', 'perguntas', 'clientes'];
+  const TABS = ['roteiro', 'perguntas', 'clientes', 'concluidos', 'tempo'];
   let activeTab = 'roteiro';
   function showTab(name, focus) {
     if (!TABS.includes(name)) name = 'roteiro';
@@ -186,13 +193,15 @@
     if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     if (name === 'clientes') renderBoard();
     if (name === 'perguntas') { fillQaSelect(); $$('#panel-perguntas textarea').forEach(grow); }
+    if (name === 'concluidos') { renderConcluded(); loadTimeSummary(); }
+    if (name === 'tempo') loadReport();
     if (focus) $('#tab-' + name).focus();
   }
   $$('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
   $('.tabs').addEventListener('keydown', e => {
     const i = TABS.indexOf(document.activeElement.dataset.tab); if (i < 0) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); showTab(TABS[(i + 1) % 3], true); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); showTab(TABS[(i + 2) % 3], true); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); showTab(TABS[(i + 1) % TABS.length], true); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); showTab(TABS[(i + TABS.length - 1) % TABS.length], true); }
   });
   window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
@@ -326,6 +335,7 @@
   $('#journeyStatic').innerHTML = journeyHTML(null, false);
   $$('[data-icon="task"]').forEach(el => { el.innerHTML = ICON_TASK; });
   $$('[data-icon="note"]').forEach(el => { el.innerHTML = ICON_NOTE; });
+  $$('[data-icon="check"]').forEach(el => { el.innerHTML = ICON_CHECK; });
 
   /* ================================================================ perguntas e respostas */
   $('#f-etapa').innerHTML = '<option value="">Selecione</option>' + STAGES.map(s => `<option>${esc(s.n)}</option>`).join('');
@@ -523,14 +533,20 @@
     syncCheckFromMarcos(c);
   }
   const openTasks = c => c.tarefas.filter(t => t.balde !== 'Concluídas').length;
+  function chkIcon(c) {
+    const s = chkStatus(c);
+    const txt = s.state === 'done' ? '✓' : s.state === 'part' ? `${s.n}/${CHK_TOTAL}` : '—';
+    const tip = s.state === 'done' ? `${CHK_NAME} feito` : s.state === 'part' ? `${CHK_NAME} em andamento: ${s.n} de ${CHK_TOTAL} itens` : `${CHK_NAME} não iniciado`;
+    return `<span class="chk-ic ${s.state}" title="${tip}" aria-label="${tip}">${ICON_CHECK}${txt}</span>`;
+  }
   function iconsHTML(c) {
-    const out = [];
+    const out = [chkIcon(c)];
     if (c.tarefas.length) {
       const o = openTasks(c);
       out.push(`<span class="${o ? 'open' : ''}" title="${o ? o + ' tarefa(s) em aberto de ' + c.tarefas.length : 'Todas as ' + c.tarefas.length + ' tarefa(s) concluídas'}">${ICON_TASK}${o || '✓'}</span>`);
     }
     if (c._notes) out.push(`<span class="note-ic" title="${c._notes} apontamento(s)">${ICON_NOTE}${c._notes}</span>`);
-    return out.length ? `<div class="kicons">${out.join('')}</div>` : '';
+    return `<div class="kicons">${out.join('')}</div>`;
   }
   function dateSpan(v, ok, emptyTxt) {
     if (ok) return '<span class="ok">OK</span>';
@@ -538,7 +554,13 @@
     const d = daysSince(v);
     return `<span class="${d != null && d >= 0 ? 'ok' : 'late'}">${fmtShort(v)}</span>`;
   }
-  const chkProgress = c => Object.keys(c.check || {}).filter(k => c.check[k]).length;
+  // Checklist feito = todos os itens respondidos (Sim, Não ou N/A).
+  const chkProgress = c => CHK_KEYS.filter(k => (c.check || {})[k]).length;
+  function chkStatus(c) {
+    const n = chkProgress(c);
+    return { n, state: n >= CHK_TOTAL ? 'done' : n > 0 ? 'part' : 'none' };
+  }
+  const chkLabel = c => { const s = chkStatus(c); return s.state === 'done' ? 'Checklist feito' : s.state === 'part' ? `Checklist ${s.n}/${CHK_TOTAL}` : 'Checklist não iniciado'; };
   function cardHTML(c) {
     const col = COL[c.col] || COLS[0];
     const lines = [];
@@ -547,7 +569,6 @@
       if (f === 'gl') lines.push(`Go Live: ${c.gl ? dateSpan(c.gl) : '<b>a definir</b>'}`);
       if (f === 'o2') lines.push(`Onda 2: ${dateSpan(c.o2, c.o2ok)}`);
       if (f === 'o3') lines.push(`Onda 3: ${dateSpan(c.o3, c.o3ok)}`);
-      if (f === 'chk') { const n = chkProgress(c); lines.push(`Check list: ${n ? `<b>${n}/${CHK_TOTAL}</b>` : '—'}`); }
       if (f === 'inicio') lines.push(`Início: <b>${c.inicio ? fmtShort(c.inicio) : '—'}</b>`);
       if (f === 'lider') lines.push(`Líder: <b>${esc(c.lider) || '—'}</b>`);
       if (f === 'motivo') lines.push(`<span style="color:var(--text)">${esc(c.motivo) || '—'}</span>`);
@@ -560,21 +581,24 @@
   }
   function renderBoard() {
     const q = ($('#search').value || '').trim().toLowerCase();
+    const cf = $('#chkFilter').value;
+    const chkOk = c => { const s = chkStatus(c).state; return !cf || (cf === 'pend' ? s !== 'done' : s === cf); };
     sortClients();
     $('#board').innerHTML = COLS.map(col => {
-      const list = state.clients.filter(c => c.col === col.id);
-      const shown = list.filter(c => !q || (c.nome || '').toLowerCase().includes(q));
+      const list = active().filter(c => c.col === col.id);
+      const shown = list.filter(c => (!q || (c.nome || '').toLowerCase().includes(q)) && chkOk(c));
       return `<div class="col${col.wide ? ' wide' : ''}" style="--cbg:${col.bg};--cfg:${col.fg}">
         <div class="col-head"><b>${esc(col.n)}</b> <span>(${list.length})</span><small>${esc(col.s)}</small></div>
-        <div class="col-body" data-col="${col.id}">${shown.map(cardHTML).join('') || (q ? '' : '<div class="drop-hint">Arraste um card para cá</div>')}</div>
+        <div class="col-body" data-col="${col.id}">${shown.map(cardHTML).join('') || (q || cf ? '' : '<div class="drop-hint">Arraste um card para cá</div>')}</div>
       </div>`;
     }).join('');
-    const n = id => state.clients.filter(c => c.col === id).length;
+    const n = id => active().filter(c => c.col === id).length;
     const impl = ['iniciacao', 'onda1', 'golive', 'onda2', 'onda3'].reduce((s, id) => s + n(id), 0);
     const upd = state.boardUpdated ? new Date(state.boardUpdated) : new Date();
     $('#boardSum').innerHTML = `Atualizado em <b>${pad(upd.getDate())}/${pad(upd.getMonth() + 1)}/${upd.getFullYear()}</b> &nbsp;|&nbsp; ${impl} em implantação + ${n('cabotagem')} cabotagem &nbsp;|&nbsp; ${n('semtep')} sem TEP &nbsp;|&nbsp; ${n('congelado')} congelados`;
   }
   $('#search').addEventListener('input', renderBoard);
+  $('#chkFilter').addEventListener('change', renderBoard);
 
   function autoNote(c, txt) {
     api('/api/notes', { method: 'POST', body: { client_id: c.id, tipo: 'Observação', txt, auto: true } })
@@ -604,7 +628,7 @@
     const c = byId(dragId); if (!c) return;
     const target = body.dataset.col;
     const before = $$('.kcard:not(.dragging)', body).find(el => { const r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2 && (!body.closest('.wide') || e.clientX < r.right); });
-    const colList = state.clients.filter(x => x.col === target && x !== c).sort((a, b) => a._pos - b._pos);
+    const colList = active().filter(x => x.col === target && x !== c).sort((a, b) => a._pos - b._pos);
     let pos;
     if (before) {
       const b = byId(before.dataset.id), i = colList.indexOf(b), prev = colList[i - 1];
@@ -662,7 +686,7 @@
       let d;
       try { d = JSON.parse(r.result); } catch (err) { alert('O arquivo não é um JSON válido.'); return; }
       if (!Array.isArray(d.clients)) { alert('O arquivo não é um backup deste painel.'); return; }
-      if (!confirm(`Importar ${d.clients.length} clientes? Todos os dados atuais do time serão substituídos pelos do arquivo.`)) return;
+      if (!confirm(`Importar ${d.clients.length} clientes? Todos os dados atuais do time serão substituídos pelos do arquivo, inclusive os registros de tempo.`)) return;
       try {
         await flush();
         const res = await api('/api/import', { method: 'POST', body: d });
@@ -676,7 +700,7 @@
   /* ================================================================ ficha do cliente */
   const drawer = $('#drawer');
   let cur = null, curTab = 'resumo';
-  const DTABS = [['resumo', 'Resumo'], ['jornada', 'Jornada e cronograma'], ['checklist', 'Checklist Pré Go-Live'], ['tarefas', 'Tarefas'], ['apont', 'Apontamentos'], ['agenda', 'Agenda de valor']];
+  const DTABS = [['resumo', 'Resumo'], ['jornada', 'Jornada e cronograma'], ['checklist', 'Checklist'], ['tarefas', 'Tarefas'], ['apont', 'Apontamentos'], ['agenda', 'Agenda de valor'], ['tempo', 'Tempo']];
 
   function openDrawer(id, tab, focusName) {
     cur = byId(id); if (!cur) return;
@@ -696,15 +720,19 @@
       refreshMeta();
     } catch (e) { toast(e.message); }
   }
-  drawer.addEventListener('close', () => { cur = null; flush(); renderBoard(); poll(true); });
+  drawer.addEventListener('close', () => {
+    cur = null; flush(); renderBoard(); poll(true);
+    if (activeTab === 'concluidos') renderConcluded();
+  });
   drawer.addEventListener('click', e => { if (e.target === drawer) drawer.close(); });
 
   function metaHTML(c) {
     const col = COL[c.col];
-    return `<span class="status-chip" style="--cbg:${col.bg};--cfg:${col.fg}">${esc(col.n)}</span>
+    return `${c.concluido ? `<span class="status-chip" style="--cbg:var(--ok);--cfg:#fff">Concluído${c.conclusao ? ' em ' + fmtLong(c.conclusao) : ''}</span>` : ''}
+      <span class="status-chip" style="--cbg:${col.bg};--cfg:${col.fg}">${esc(col.n)}</span>
       ${c.churn ? '<span class="status-chip" style="--cbg:var(--red);--cfg:#fff">Risco churn</span>' : ''}
       ${marcosHTML(c, false)}
-      <span>Checklist ${chkProgress(c)}/${CHK_TOTAL}</span><span>${openTasks(c)} tarefa(s) em aberto</span><span>${c._notes} apontamento(s)</span>
+      <span class="status-chip chk-${chkStatus(c).state}">${chkLabel(c)}</span><span>${openTasks(c)} tarefa(s) em aberto</span><span>${c._notes} apontamento(s)</span>
       ${c._by ? `<span>Última alteração: ${esc(c._by)}, ${fmtTs(c._at)}</span>` : ''}`;
   }
   function renderDrawer() {
@@ -714,10 +742,13 @@
         <div class="dr-top">
           <input class="dr-name" id="drName" value="${esc(c.nome)}" aria-label="Nome do cliente" data-f="nome" maxlength="300">
           <button type="button" class="btn btn-sm" data-act="qa">Abrir agenda de valor</button>
+          <button type="button" class="btn btn-sm" data-act="timeStart">Iniciar atividade</button>
+          ${c.concluido ? '<button type="button" class="btn btn-sm" data-act="reopen">Reabrir projeto</button>' : '<button type="button" class="btn btn-sm btn-primary" data-act="conclude">Concluir projeto</button>'}
           <button type="button" class="btn btn-sm btn-danger" data-act="del">Excluir</button>
           <button type="button" class="btn btn-sm" data-act="close" aria-label="Fechar ficha">Fechar</button>
         </div>
         <div class="dr-meta" id="drMeta">${metaHTML(c)}</div>
+        ${c.concluido ? `<div class="done-note">Projeto concluído${c.conclusao ? ' em ' + fmtLong(c.conclusao) : ''}. Ele aparece na aba Concluídos e não fica mais no painel.</div>` : ''}
         <div id="drRemote"></div>
         <div class="dr-tabs" role="tablist" aria-label="Seções da ficha">
           ${DTABS.map(([k, n]) => `<button class="dr-tab" role="tab" data-dtab="${k}" aria-selected="${k === curTab}">${n}</button>`).join('')}
@@ -727,7 +758,7 @@
     afterBody();
   }
   function renderBody() { if (!cur) return; $('#drBody').innerHTML = drawerBody(cur); afterBody(); }
-  function afterBody() { if (curTab === 'agenda' && cur) loadAgenda(cur); }
+  function afterBody() { if (curTab === 'agenda' && cur) loadAgenda(cur); if (curTab === 'tempo' && cur) loadClientTime(cur); }
   function refreshMeta() { if (cur && $('#drMeta')) $('#drMeta').innerHTML = metaHTML(cur); }
   function showRemoteNotice(row) {
     const box = $('#drRemote'); if (!box) return;
@@ -764,7 +795,7 @@
         <div class="kpis">
           <div class="kpi"><div class="v">${c.gl ? fmtLong(c.gl) : '—'}</div><div class="l">Go Live</div></div>
           <div class="kpi"><div class="v">${ds == null ? '—' : Math.abs(ds) + ' dias'}</div><div class="l">${ds != null && ds < 0 ? 'Até o Go Live' : 'Desde o Go Live'}</div></div>
-          <div class="kpi"><div class="v">${chkProgress(c)}/${CHK_TOTAL}</div><div class="l">Itens do checklist respondidos</div></div>
+          <div class="kpi"><div class="v">${chkStatus(c).state === 'done' ? 'Feito ✓' : chkProgress(c) + '/' + CHK_TOTAL}</div><div class="l">${CHK_NAME}</div></div>
           <div class="kpi"><div class="v">${openTasks(c)}</div><div class="l">Tarefas em aberto</div></div>
         </div>
         <div class="card a-blue" style="margin-bottom:16px">
@@ -808,7 +839,7 @@
         </tbody></table>`;
     }
     if (curTab === 'checklist') {
-      return `<div class="sec-head"><h2 style="font-size:20px">Checklist Pré Go-Live | Geração de Valor</h2><p><span id="chkCount">${chkProgress(c)}</span> de ${CHK_TOTAL} itens respondidos. Use “+ tarefa” para transformar um item em tarefa da ficha.</p></div>` +
+      return `<div class="sec-head"><h2 style="font-size:20px">${CHK_NAME}</h2><p>Checklist com o cliente/projeto. <span id="chkCount">${chkProgress(c)}</span> de ${CHK_TOTAL} itens respondidos; ele fica como <b>feito</b> quando todos tiverem resposta (Sim, Não ou N/A). Use “+ tarefa” para transformar um item em tarefa da ficha.</p></div>` +
         CHK.map((s, si) => {
           const items = s.items || [];
           const done = items.filter((_, i) => c.check[`${s.id}_${i}`]).length;
@@ -859,6 +890,7 @@
         <div class="log">${c._apont === null ? '<div class="loading">Carregando apontamentos…</div>' : c._apont.length ? c._apont.map((a, i) => noteCard(a, i)).join('') : '<div class="empty">Nenhum apontamento ainda.</div>'}</div>`;
     }
     if (curTab === 'agenda') return '<div id="agendaBox" class="loading">Carregando agenda de valor…</div>';
+    if (curTab === 'tempo') return '<div id="timeBox" class="loading">Carregando registros de tempo…</div>';
     return '';
   }
 
@@ -903,7 +935,7 @@
         try { await flush(); const row = await api('/api/clients/' + encodeURIComponent(c.id)); const keepNotes = c._apont; Object.assign(c, fromRow(row)); c._apont = keepNotes; renderDrawer(); toast('Ficha atualizada.'); } catch (err) { toast(err.message); }
       }
       if (a === 'del') {
-        if (!confirm(`Excluir o projeto ${c.nome}? Os apontamentos e a agenda de valor dele também serão excluídos, para todo o time.`)) return;
+        if (!confirm(`Excluir o projeto ${c.nome}? Os apontamentos, a agenda de valor e os registros de tempo dele também serão excluídos, para todo o time. Para tirar o projeto do painel sem perder nada, use “Concluir projeto”.`)) return;
         try { pending.delete(c.id); await api('/api/clients/' + encodeURIComponent(c.id), { method: 'DELETE', body: {} }); removeLocal(c.id); toast('Projeto excluído.'); }
         catch (err) { toast(err.message); }
       }
@@ -911,6 +943,16 @@
         const id = c.id; drawer.close();
         showTab('perguntas'); $('#qaClient').value = id; await loadQa(id); window.scrollTo(0, 0);
       }
+      if (a === 'conclude') openConclude(c);
+      if (a === 'reopen') {
+        if (!confirm(`Reabrir o projeto ${c.nome}? Ele volta para o painel, na coluna ${COL[c.col].n}.`)) return;
+        c.concluido = false; touch(c, ['concluido']);
+        autoNote(c, 'Projeto reaberto.');
+        renderDrawer(); toast(`${c.nome} voltou para o painel.`);
+      }
+      if (a === 'timeStart') openTimeDialog('start', { client_id: c.id });
+      if (a === 'timeManual') openTimeDialog('manual', { client_id: c.id });
+      if (a === 'tEdit') { const en = (c._time || []).find(x => x.id === act.dataset.id); if (en) openTimeDialog('edit', en); }
       if (a === 'addTask') {
         const txt = $('#tNew').value.trim(); if (!txt) { $('#tNew').focus(); return; }
         c.tarefas.push({ id: 't' + Date.now().toString(36), txt, quem: $('#tWho').value.trim(), data: $('#tDate').value, balde: BALDES[0] });
@@ -994,6 +1036,359 @@
     if (e.key === 'Enter' && (e.target.id === 'tNew' || e.target.id === 'tWho')) { e.preventDefault(); $('[data-act="addTask"]', drawer).click(); }
   });
 
+  /* ================================================================ concluir projeto */
+  const dlgCc = $('#dlgConclude');
+  let ccClient = null;
+  function openConclude(c) {
+    ccClient = c;
+    $('#cc-date').value = todayISO();
+    $('#cc-obs').value = c.conclusaoObs || '';
+    $('#cc-err').textContent = '';
+    const warn = [];
+    const o = openTasks(c); if (o) warn.push(`${o} tarefa(s) em aberto`);
+    if (chkStatus(c).state !== 'done') warn.push(`${CHK_NAME.toLowerCase()} ${chkStatus(c).state === 'none' ? 'não iniciado' : 'incompleto (' + chkProgress(c) + '/' + CHK_TOTAL + ')'}`);
+    $('#ccInfo').innerHTML = `<b>${esc(c.nome)}</b> sai do painel e passa para a aba Concluídos. A ficha, os apontamentos e o tempo registrado continuam guardados, e dá para reabrir depois.` +
+      (warn.length ? `<br><span style="color:var(--orange);font-weight:700">Atenção: ${esc(warn.join(' e '))}.</span>` : '');
+    dlgCc.showModal(); $('#cc-date').focus();
+  }
+  $('#ccForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const c = ccClient; if (!c) return;
+    const date = $('#cc-date').value;
+    if (!date) { $('#cc-err').textContent = 'Informe a data de conclusão.'; $('#cc-date').focus(); return; }
+    const obs = $('#cc-obs').value.trim();
+    c.concluido = true; c.conclusao = date; c.conclusaoObs = obs;
+    touch(c, ['concluido', 'conclusao', 'conclusaoObs']);
+    autoNote(c, `Projeto concluído em ${fmtLong(date)}.` + (obs ? ` ${obs}` : ''));
+    dlgCc.close();
+    if (cur === c && drawer.open) renderDrawer();
+    if (activeTab === 'clientes') renderBoard();
+    toast(`${c.nome} foi para a aba Concluídos.`);
+  });
+
+  /* ================================================================ aba Concluídos */
+  const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const cState = { closedGroups: new Set(), openRows: new Set() };
+  let timeSummary = {};
+  async function loadTimeSummary() {
+    try {
+      const rows = await api('/api/time?summary=1');
+      timeSummary = Object.fromEntries(rows.map(r => [r.client_id, r.segundos]));
+      if (activeTab === 'concluidos') renderConcluded();
+    } catch (e) { /* o resumo de horas é opcional */ }
+  }
+  function cGroupOf(c, mode) {
+    if (mode === 'mes') { const k = (c.conclusao || '').slice(0, 7); return [k || '0', k ? `${MESES[+k.slice(5, 7) - 1]} de ${k.slice(0, 4)}` : 'Sem data de conclusão']; }
+    if (mode === 'ano') { const k = (c.conclusao || '').slice(0, 4); return [k || '0', k || 'Sem data de conclusão']; }
+    if (mode === 'resp') { const r = (c.respValor || '').trim(); return [r ? '1' + r.toLowerCase() : '0', r || 'Sem responsável definido']; }
+    return ['all', 'Todos os projetos concluídos'];
+  }
+  function cRowHTML(c) {
+    const col = COL[c.col] || COLS[0], secs = timeSummary[c.id] || 0;
+    const info = [['Status no painel', esc(col.n)], ['Go Live', c.gl ? fmtLong(c.gl) : '—'], ['Implantador / GP', esc(c.implantador) || '—'], ['Segmentação', esc(c.seg) || '—'],
+      ['Produto(s)', esc(c.produto) || '—'], ['Tarefas em aberto', openTasks(c)], ['Apontamentos', c._notes], [CHK_NAME, chkLabel(c)]];
+    return `<details class="crow" data-id="${esc(c.id)}"${cState.openRows.has(c.id) ? ' open' : ''}>
+      <summary><span class="nm">${esc(c.nome) || 'Sem nome'}</span>
+        <span>${c.conclusao ? 'Concluído em ' + fmtLong(c.conclusao) : '<span class="mut">Sem data</span>'}</span>
+        <span class="hide-sm mut">${esc(c.respValor) || '—'}</span>
+        <span class="hide-sm">${secs ? fmtDur(secs) + ' registradas' : '<span class="mut">Sem tempo registrado</span>'}</span>
+        <span class="kicons" style="margin:0">${chkIcon(c)}</span></summary>
+      <div class="crow-body">
+        <div class="crow-info">${info.map(([l, v]) => `<div><span class="lbl">${l}</span>${v}</div>`).join('')}</div>
+        ${c.conclusaoObs ? `<div><span class="lbl">Observação de encerramento</span><div class="crow-obs">${esc(c.conclusaoObs)}</div></div>` : ''}
+        <div class="crow-actions">
+          <button type="button" class="btn btn-sm btn-primary" data-copen="${esc(c.id)}">Abrir ficha</button>
+          <button type="button" class="btn btn-sm" data-ctime="${esc(c.id)}">Ver tempo</button>
+          <button type="button" class="btn btn-sm" data-creopen="${esc(c.id)}">Reabrir projeto</button>
+        </div>
+      </div></details>`;
+  }
+  function renderConcluded() {
+    const q = ($('#cSearch').value || '').trim().toLowerCase();
+    const mode = $('#cGroup').value;
+    const all = concluded();
+    const list = all.filter(c => !q || (c.nome || '').toLowerCase().includes(q) || (c.respValor || '').toLowerCase().includes(q))
+      .sort((a, b) => (b.conclusao || '').localeCompare(a.conclusao || '') || (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+    const groups = new Map();
+    list.forEach(c => { const [k, label] = cGroupOf(c, mode); if (!groups.has(k)) groups.set(k, { label, items: [] }); groups.get(k).items.push(c); });
+    const keys = Array.from(groups.keys()).sort((a, b) => mode === 'resp' ? a.localeCompare(b, 'pt-BR') : b.localeCompare(a));
+    const month = todayISO().slice(0, 7), year = todayISO().slice(0, 4);
+    const hours = all.reduce((s, c) => s + (timeSummary[c.id] || 0), 0);
+    $('#cKpis').innerHTML = [[all.length, 'Projetos concluídos'], [all.filter(c => (c.conclusao || '').startsWith(month)).length, 'Concluídos neste mês'],
+      [all.filter(c => (c.conclusao || '').startsWith(year)).length, 'Concluídos neste ano'], [hours ? fmtDur(hours) : '—', 'Tempo registrado nos concluídos']]
+      .map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+    $('#cSum').textContent = all.length ? 'Ao concluir, o projeto sai do painel e fica aqui com a ficha, os apontamentos e o tempo registrado. Clique em um projeto para ver os detalhes.' : '';
+    $('#cList').innerHTML = !all.length ? '<div class="empty">Nenhum projeto concluído ainda. Abra a ficha de um projeto na aba Clientes e clique em “Concluir projeto”.</div>'
+      : !list.length ? '<div class="empty">Nenhum projeto concluído encontrado na busca.</div>'
+      : keys.map(k => { const g = groups.get(k); return `<details class="cgroup" data-g="${esc(k)}"${cState.closedGroups.has(k) ? '' : ' open'}>
+          <summary>${esc(g.label)}<span class="n">${g.items.length} projeto(s)</span></summary>
+          <div class="cgroup-body">${g.items.map(cRowHTML).join('')}</div></details>`; }).join('');
+  }
+  $('#cSearch').addEventListener('input', renderConcluded);
+  $('#cGroup').addEventListener('change', () => { cState.closedGroups.clear(); renderConcluded(); });
+  $('#cList').addEventListener('toggle', e => {
+    const d = e.target;
+    if (d.matches('.cgroup')) { if (d.open) cState.closedGroups.delete(d.dataset.g); else cState.closedGroups.add(d.dataset.g); }
+    if (d.matches('.crow')) { if (d.open) cState.openRows.add(d.dataset.id); else cState.openRows.delete(d.dataset.id); }
+  }, true);
+  $('#cExpand').addEventListener('click', () => { cState.closedGroups.clear(); concluded().forEach(c => cState.openRows.add(c.id)); renderConcluded(); });
+  $('#cCollapse').addEventListener('click', () => { cState.openRows.clear(); $$('#cList .cgroup').forEach(d => cState.closedGroups.add(d.dataset.g)); renderConcluded(); });
+  $('#cList').addEventListener('click', e => {
+    const o = e.target.closest('[data-copen]'); if (o) { openDrawer(o.dataset.copen); return; }
+    const t = e.target.closest('[data-ctime]'); if (t) { openDrawer(t.dataset.ctime, 'tempo'); return; }
+    const r = e.target.closest('[data-creopen]');
+    if (r) {
+      const c = byId(r.dataset.creopen); if (!c) return;
+      if (!confirm(`Reabrir o projeto ${c.nome}? Ele volta para o painel, na coluna ${COL[c.col].n}.`)) return;
+      c.concluido = false; touch(c, ['concluido']); autoNote(c, 'Projeto reaberto.');
+      renderConcluded(); toast(`${c.nome} voltou para o painel.`);
+    }
+  });
+
+  /* ================================================================ controle de tempo */
+  const fmtDur = s => { const m = Math.round((s || 0) / 60), h = Math.floor(m / 60); return h ? `${h}h${pad(m % 60)}` : `${m}min`; };
+  const clock = s => `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  const hoursNum = s => (s / 3600).toFixed(2).replace('.', ',');
+  const hhmm = v => { const d = new Date(v); return isNaN(d) ? '' : `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const localDay = v => { const d = new Date(v); return isNaN(d) ? '' : isoOf(d); };
+  const toISO = (day, time) => new Date(`${day}T${time}`).toISOString();
+  const canEditTime = en => en.user_id === ME.id || ME.role === 'admin';
+
+  // cronômetro no topo (o servidor guarda; vale em qualquer aparelho)
+  let running = null, timerTick = null;
+  function runSecs() { return running ? running.segundos + Math.floor((Date.now() - running._at) / 1000) : 0; }
+  function renderTimer() {
+    const box = $('#timerBox');
+    clearInterval(timerTick); timerTick = null;
+    $('#btnTimer').hidden = !!running;
+    box.hidden = !running;
+    if (!running) return;
+    $('#timerWhat').textContent = `${running.client_nome || 'Projeto'} · ${running.atividade}`;
+    box.title = `Em andamento desde ${fmtTs(running.inicio)}: ${running.client_nome || ''}, ${running.atividade}${running.descricao ? ' (' + running.descricao + ')' : ''}`;
+    const upd = () => { const s = runSecs(); $('#timerClock').textContent = clock(s); box.classList.toggle('long', s > 10 * 3600); };
+    upd(); timerTick = setInterval(upd, 1000);
+  }
+  function setRunning(en) { running = en ? Object.assign({}, en, { _at: Date.now() }) : null; renderTimer(); }
+  async function loadRunning() {
+    try { const r = await api('/api/time?running=1'); const id = running && running.id; setRunning(r.running); if ((r.running && r.running.id) !== id) refreshTimeViews(); }
+    catch (e) { /* tenta de novo na próxima sincronização */ }
+  }
+  $('#timerStop').addEventListener('click', async () => {
+    try {
+      const r = await api('/api/time', { method: 'POST', body: { action: 'stop' } });
+      setRunning(null);
+      if (r.entry) toast(`Atividade encerrada: ${fmtDur(r.entry.segundos)} em ${r.entry.client_nome || 'projeto'}.`);
+      else if (r.discarded) toast('Cronômetro parado com menos de 1 minuto: nada foi registrado.');
+      refreshTimeViews();
+    } catch (e) { toast(e.message); }
+  });
+  $('#btnTimer').addEventListener('click', () => openTimeDialog('start', {}));
+  $('#tStart').addEventListener('click', () => openTimeDialog('start', {}));
+  $('#tManual').addEventListener('click', () => openTimeDialog('manual', { client_id: $('#tClient').value }));
+
+  function refreshTimeViews() {
+    if (cur && drawer.open && curTab === 'tempo') loadClientTime(cur);
+    if (activeTab === 'tempo') loadReport();
+    if (activeTab === 'concluidos') loadTimeSummary();
+  }
+
+  // janela: iniciar / lançar manualmente / editar
+  const dlgTm = $('#dlgTime');
+  let tmMode = 'start', tmEntry = null;
+  function clientOptions(selected) {
+    const byName = (a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR');
+    const opt = c => `<option value="${esc(c.id)}"${c.id === selected ? ' selected' : ''}>${esc(c.nome || 'Sem nome')}</option>`;
+    const done = concluded().sort(byName);
+    return '<option value="">Selecione o projeto</option>' + active().sort(byName).map(opt).join('') +
+      (done.length ? `<optgroup label="Concluídos">${done.map(opt).join('')}</optgroup>` : '');
+  }
+  $('#tm-atv').innerHTML = ATIVIDADES.map(a => `<option>${esc(a)}</option>`).join('');
+  function openTimeDialog(mode, data) {
+    tmMode = mode; tmEntry = mode === 'edit' ? data : null;
+    $('#tm-client').innerHTML = clientOptions(data.client_id || '');
+    $('#tm-atv').value = data.atividade || ATIVIDADES[0];
+    $('#tm-desc').value = data.descricao || '';
+    $('.tm-when', dlgTm).hidden = mode === 'start';
+    if (mode === 'manual') {
+      const now = new Date(), before = new Date(now.getTime() - 3600000);
+      $('#tm-date').value = isoOf(before); $('#tm-ini').value = hhmm(before); $('#tm-fim').value = hhmm(now);
+    } else if (mode === 'edit') {
+      $('#tm-date').value = localDay(data.inicio); $('#tm-ini').value = hhmm(data.inicio); $('#tm-fim').value = data.fim ? hhmm(data.fim) : '';
+    }
+    $('#tmTitle').textContent = { start: 'Iniciar atividade', manual: 'Lançar tempo manualmente', edit: 'Editar registro de tempo' }[mode];
+    $('#tm-save').textContent = { start: 'Iniciar cronômetro', manual: 'Lançar tempo', edit: 'Salvar' }[mode];
+    $('#tm-del').hidden = mode !== 'edit';
+    $('#tm-hint').textContent = mode === 'start'
+      ? (running ? `A atividade em andamento (${running.client_nome || 'projeto'} · ${running.atividade}) será encerrada agora.` : 'O cronômetro aparece no topo da tela. Clique em “Parar” quando terminar.')
+      : mode === 'edit' && !data.fim ? 'Atividade em andamento: deixe o fim vazio para o cronômetro continuar.'
+      : 'Se o fim for menor que o início, o app entende que a atividade terminou no dia seguinte.';
+    $('#tm-err').textContent = '';
+    dlgTm.showModal();
+    (data.client_id ? $('#tm-atv') : $('#tm-client')).focus();
+  }
+  $('#tmForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('#tm-err'), btn = $('#tm-save');
+    const body = { client_id: $('#tm-client').value, atividade: $('#tm-atv').value, descricao: $('#tm-desc').value.trim() };
+    if (!body.client_id) { err.textContent = 'Escolha o projeto.'; $('#tm-client').focus(); return; }
+    if (tmMode !== 'start') {
+      const day = $('#tm-date').value, ini = $('#tm-ini').value, fim = $('#tm-fim').value;
+      if (!day || !ini) { err.textContent = 'Informe a data e a hora de início.'; (day ? $('#tm-ini') : $('#tm-date')).focus(); return; }
+      if (!fim && !(tmMode === 'edit' && !tmEntry.fim)) { err.textContent = 'Informe a hora de fim.'; $('#tm-fim').focus(); return; }
+      body.inicio = toISO(day, ini);
+      body.fim = fim ? toISO(fim < ini ? addDays(day, 1) : day, fim) : null;
+    }
+    err.textContent = ''; btn.disabled = true;
+    try {
+      if (tmMode === 'start') {
+        const r = await api('/api/time', { method: 'POST', body: Object.assign({ action: 'start' }, body) });
+        setRunning(r.entry);
+        toast(r.stopped ? 'Atividade anterior encerrada. Cronômetro iniciado.' : 'Cronômetro iniciado.');
+      } else if (tmMode === 'manual') {
+        const r = await api('/api/time', { method: 'POST', body: Object.assign({ action: 'manual' }, body) });
+        toast(`${fmtDur(r.entry.segundos)} lançados em ${r.entry.client_nome || 'projeto'}.`);
+      } else {
+        const r = await api('/api/time', { method: 'PATCH', body: Object.assign({ id: tmEntry.id }, body) });
+        if (running && running.id === r.id) setRunning(r.fim ? null : r);
+        toast('Registro atualizado.');
+      }
+      dlgTm.close();
+      refreshTimeViews();
+    } catch (e2) { err.textContent = e2.message; }
+    finally { btn.disabled = false; }
+  });
+  $('#tm-del').addEventListener('click', async () => {
+    if (!tmEntry || !confirm('Excluir este registro de tempo?')) return;
+    try {
+      await api('/api/time?id=' + encodeURIComponent(tmEntry.id), { method: 'DELETE', body: {} });
+      if (running && running.id === tmEntry.id) setRunning(null);
+      dlgTm.close(); toast('Registro excluído.'); refreshTimeViews();
+    } catch (e) { $('#tm-err').textContent = e.message; }
+  });
+
+  // tabelas de resumo e de registros
+  function sumBy(list, keyFn, labelFn) {
+    const m = new Map();
+    list.forEach(en => { const k = keyFn(en); const g = m.get(k) || { key: k, label: labelFn(en), secs: 0, n: 0 }; g.secs += en.segundos; g.n += 1; m.set(k, g); });
+    return Array.from(m.values()).sort((a, b) => b.secs - a.secs);
+  }
+  function sumTable(rows, total, head, opts) {
+    if (!rows.length) return '<div class="empty">Nenhum tempo registrado.</div>';
+    const o = opts || {};
+    return `<table class="tbl"><thead><tr><th>${head}</th><th class="num">Tempo</th><th class="num">%</th><th></th>${o.count ? '<th class="num">Registros</th>' : ''}</tr></thead><tbody>
+      ${rows.map(r => { const pct = total ? r.secs / total * 100 : 0; return `<tr${o.click ? ` class="click" data-pick="${esc(r.key)}" title="Filtrar por este item"` : ''}>
+        <td>${esc(r.label)}</td><td class="num"><b>${fmtDur(r.secs)}</b></td><td class="num">${pct.toFixed(0)}%</td>
+        <td style="width:28%"><div class="t-bar"><i style="width:${pct.toFixed(1)}%"></i></div></td>${o.count ? `<td class="num">${r.n}</td>` : ''}</tr>`; }).join('')}
+      </tbody><tfoot><tr><td>Total</td><td class="num">${fmtDur(total)}</td><td class="num">100%</td><td></td>${o.count ? `<td class="num">${rows.reduce((s, r) => s + r.n, 0)}</td>` : ''}</tr></tfoot></table>`;
+  }
+  function entriesTable(list, showClient) {
+    if (!list.length) return '<div class="empty">Nenhum registro de tempo.</div>';
+    const shown = list.slice(0, 500);
+    return `<div class="us-list-wrap"><table class="tbl t-entries"><thead><tr><th>Data</th><th>Horário</th><th class="num">Duração</th>${showClient ? '<th>Projeto</th>' : ''}<th>Atividade</th><th>Descrição</th><th>Pessoa</th><th></th></tr></thead><tbody>
+      ${shown.map(en => `<tr>
+        <td>${fmtLong(localDay(en.inicio))}</td>
+        <td>${hhmm(en.inicio)}–${en.fim ? hhmm(en.fim) : '<span class="run">agora</span>'}</td>
+        <td class="num"><b>${fmtDur(en.segundos)}</b></td>
+        ${showClient ? `<td>${esc(en.client_nome || '—')}</td>` : ''}
+        <td>${esc(en.atividade)}</td><td>${esc(en.descricao) || '<span style="color:var(--muted)">—</span>'}</td><td>${esc(en.user_name)}</td>
+        <td>${canEditTime(en) ? `<button type="button" class="btn btn-sm" data-act="tEdit" data-id="${esc(en.id)}">Editar</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>${list.length > shown.length ? `<p class="md-hint">Mostrando os ${shown.length} registros mais recentes de ${list.length}. Exporte a planilha para ver todos.</p>` : ''}`;
+  }
+
+  // aba Tempo da ficha
+  async function loadClientTime(c) {
+    let list;
+    try { list = await api('/api/time?client=' + encodeURIComponent(c.id)); } catch (e) { toast(e.message); return; }
+    const box = $('#timeBox'); if (!box || cur !== c || curTab !== 'tempo') return;
+    c._time = list; box.className = '';
+    const total = list.reduce((s, en) => s + en.segundos, 0);
+    const mine = list.filter(en => en.user_id === ME.id).reduce((s, en) => s + en.segundos, 0);
+    const people = new Set(list.map(en => en.user_id)).size;
+    box.innerHTML = `<div class="sec-head"><h2 style="font-size:20px">Tempo dedicado ao projeto</h2><p>Todo o esforço registrado neste projeto, por atividade e por pessoa.</p></div>
+      <p style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px"><button type="button" class="btn btn-primary" data-act="timeStart">Iniciar atividade neste projeto</button>
+        <button type="button" class="btn" data-act="timeManual">Lançar tempo manualmente</button></p>
+      <div class="kpis">${[[fmtDur(total), 'Tempo total'], [fmtDur(mine), 'Seu tempo'], [list.length, 'Registros'], [people, 'Pessoas']]
+        .map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')}</div>
+      <div class="t-grid" style="margin-bottom:20px">
+        <section><h3 class="t-h3">Por atividade</h3>${sumTable(sumBy(list, en => en.atividade, en => en.atividade), total, 'Atividade', { count: true })}</section>
+        <section><h3 class="t-h3">Por pessoa</h3>${sumTable(sumBy(list, en => en.user_id, en => en.user_name), total, 'Pessoa')}</section>
+      </div>
+      <h3 class="t-h3">Registros</h3>${entriesTable(list, false)}`;
+  }
+
+  // aba Tempo: relatório
+  let report = [];
+  function presetRange(p) {
+    const t = new Date(), y = t.getFullYear(), m = t.getMonth(), today = isoOf(t);
+    if (p === 'month') return [isoOf(new Date(y, m, 1)), today];
+    if (p === 'lastmonth') return [isoOf(new Date(y, m - 1, 1)), isoOf(new Date(y, m, 0))];
+    if (p === 'week') { const d = new Date(t); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return [isoOf(d), today]; }
+    if (p === '30' || p === '90') return [addDays(today, -(+p - 1)), today];
+    if (p === 'year') return [`${y}-01-01`, today];
+    if (p === 'all') return ['', ''];
+    return null;
+  }
+  function applyPreset() { const r = presetRange($('#tPeriod').value); if (r) { $('#tFrom').value = r[0]; $('#tTo').value = r[1]; } }
+  $('#tPeriod').addEventListener('change', () => { applyPreset(); loadReport(); });
+  ['#tFrom', '#tTo'].forEach(s => $(s).addEventListener('change', () => { $('#tPeriod').value = 'custom'; loadReport(); }));
+  ['#tUser', '#tClient', '#tAtv'].forEach(s => $(s).addEventListener('change', renderReport));
+  $('#tAtv').innerHTML = '<option value="">Todas</option>' + ATIVIDADES.map(a => `<option>${esc(a)}</option>`).join('');
+  applyPreset();
+
+  async function loadReport() {
+    const from = $('#tFrom').value, to = $('#tTo').value;
+    const qs = new URLSearchParams();
+    if (from) qs.set('from', new Date(from + 'T00:00').toISOString());
+    if (to) qs.set('to', new Date(addDays(to, 1) + 'T00:00').toISOString());
+    try { report = await api('/api/time?' + qs.toString()); } catch (e) { toast(e.message); return; }
+    renderReport();
+  }
+  function reportFiltered() {
+    const u = $('#tUser').value, c = $('#tClient').value, a = $('#tAtv').value;
+    return report.filter(en => (!u || en.user_id === u) && (!c || en.client_id === c) && (!a || en.atividade === a));
+  }
+  function renderReport() {
+    // opções de pessoa e projeto conforme os registros do período
+    const keepU = $('#tUser').value, keepC = $('#tClient').value;
+    const users = new Map([[ME.id, ME.name]]); report.forEach(en => users.set(en.user_id, en.user_name));
+    $('#tUser').innerHTML = '<option value="">Todas</option>' + Array.from(users).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
+      .map(([id, n]) => `<option value="${esc(id)}">${esc(n)}${id === ME.id ? ' (você)' : ''}</option>`).join('');
+    $('#tUser').value = users.has(keepU) ? keepU : '';
+    $('#tClient').innerHTML = clientOptions(keepC).replace('Selecione o projeto', 'Todos');
+    const list = reportFiltered();
+    const total = list.reduce((s, en) => s + en.segundos, 0);
+    const byClient = sumBy(list, en => en.client_id, en => en.client_nome || 'Projeto excluído');
+    const days = new Set(list.map(en => localDay(en.inicio))).size;
+    $('#tKpis').innerHTML = [[fmtDur(total), 'Tempo total no período'], [byClient.length, 'Projetos com tempo'], [list.length, 'Registros'],
+      [days ? fmtDur(total / days) : '—', 'Média por dia trabalhado']].map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+    $('#tByClient').innerHTML = sumTable(byClient, total, 'Projeto', { count: true, click: true });
+    $('#tByAtv').innerHTML = sumTable(sumBy(list, en => en.atividade, en => en.atividade), total, 'Atividade');
+    $('#tByUser').innerHTML = sumTable(sumBy(list, en => en.user_id, en => en.user_name), total, 'Pessoa');
+    $('#tEntries').innerHTML = entriesTable(list, true);
+  }
+  $('#tByClient').addEventListener('click', e => {
+    const tr = e.target.closest('[data-pick]'); if (!tr) return;
+    $('#tClient').value = $('#tClient').value === tr.dataset.pick ? '' : tr.dataset.pick; renderReport();
+  });
+  $('#tEntries').addEventListener('click', e => {
+    const b = e.target.closest('[data-act="tEdit"]'); if (!b) return;
+    const en = report.find(x => x.id === b.dataset.id); if (en) openTimeDialog('edit', en);
+  });
+  $('#tCsv').addEventListener('click', () => {
+    const list = reportFiltered();
+    if (!list.length) { toast('Não há registros no período para exportar.'); return; }
+    const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const head = ['Data', 'Início', 'Fim', 'Duração (horas)', 'Duração (h:min)', 'Projeto', 'Atividade', 'Descrição', 'Pessoa'];
+    const rows = list.slice().reverse().map(en => [fmtLong(localDay(en.inicio)), hhmm(en.inicio), en.fim ? hhmm(en.fim) : 'em andamento', hoursNum(en.segundos),
+      fmtDur(en.segundos), en.client_nome || '', en.atividade, en.descricao || '', en.user_name]);
+    const csv = String.fromCharCode(0xFEFF) + [head].concat(rows).map(r => r.map(q).join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `esforco-${$('#tFrom').value || 'inicio'}-a-${$('#tTo').value || todayISO()}.csv`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast('Planilha exportada.');
+  });
+
   /* ================================================================ sincronização com o time */
   function mergeRemote(d) {
     const seen = new Set();
@@ -1017,6 +1412,8 @@
       const d = await api('/api/clients');
       mergeRemote(d);
       if (activeTab === 'clientes' && !dragId) renderBoard();
+      if (activeTab === 'concluidos' && !document.activeElement.closest('#cList')) renderConcluded();
+      loadRunning();
       if (activeTab === 'perguntas' && document.activeElement !== $('#qaClient')) { const v = $('#qaClient').value; fillQaSelect(); $('#qaClient').value = v; }
       if (!pending.size && !qaDirty && syncEl.dataset.s === 'error') setSync('saved');
     } catch (e) { if (e.status === 0) setSync('error'); }
@@ -1038,6 +1435,7 @@
     try {
       const me = await api('/api/me');
       Object.assign(ME, me); $('#whoName').textContent = me.name;
+      loadRunning();
       $('#btnUsers').hidden = me.role !== 'admin';
       await reloadAll();
       fillQaSelect();

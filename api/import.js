@@ -1,14 +1,14 @@
 // Substitui todos os dados pelos de um arquivo exportado (deste app ou da versão HTML anterior).
 import { route, HttpError } from './_lib/http.js';
 import { db, touchBoard, newId } from './_lib/db.js';
-import { clientPatch, id as validId, text, json, TIPOS, ID_RE } from './_lib/validate.js';
+import { clientPatch, id as validId, text, json, TIPOS, ID_RE, ATIVIDADES } from './_lib/validate.js';
 
 export default route({
   async POST({ body, user }) {
     if (!Array.isArray(body.clients)) throw new HttpError(400, 'Arquivo inválido: não há lista de clientes.');
     if (body.clients.length > 2000) throw new HttpError(413, 'Arquivo com clientes demais.');
     const d = await db();
-    const ops = [['delete from gv_notes'], ['delete from gv_clients'], [`delete from gv_qa where id not like 'draft:%'`]];
+    const ops = [['delete from gv_time'], ['delete from gv_notes'], ['delete from gv_clients'], [`delete from gv_qa where id not like 'draft:%'`]];
     const ids = new Set();
     let n = 0;
     body.clients.forEach((c, i) => {
@@ -40,6 +40,15 @@ export default route({
     qaList.forEach(([qid, data]) => {
       if (typeof qid !== 'string' || !ids.has(qid) || !data) return;
       ops.push([`insert into gv_qa (id, data, updated_by) values ($1, $2::jsonb, $3)`, [validId(qid), JSON.stringify(json(data)), user.name]]);
+    });
+    // registros de tempo (apagar os clientes apaga os registros; o arquivo traz de volta os que tiver)
+    (Array.isArray(body.time) ? body.time : []).forEach(t => {
+      if (!t || !ids.has(t.client_id)) return;
+      const inicio = new Date(t.inicio), fim = t.fim ? new Date(t.fim) : null;
+      if (isNaN(inicio) || (fim && isNaN(fim))) return;
+      ops.push([`insert into gv_time (id, client_id, user_id, user_name, atividade, descricao, inicio, fim) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [newId('t'), t.client_id, text(t.user_id, 80) || 'importado', text(t.user_name, 60) || 'Importado',
+          ATIVIDADES.includes(t.atividade) ? t.atividade : 'Outros', text(t.descricao, 500), inicio.toISOString(), fim && fim.toISOString()]]);
     });
     await d.tx(ops);
     await touchBoard(d, user.name);

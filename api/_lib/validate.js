@@ -3,9 +3,9 @@ import { HttpError } from './http.js';
 
 export const COLS = ['iniciacao', 'onda1', 'golive', 'onda2', 'onda3', 'cabotagem', 'semtep', 'congelado'];
 export const TIPOS = ['Observação', 'Pendência', 'Risco', 'Feedback do cliente', 'Agenda realizada'];
-const STR = ['nome', 'etapa', 'lider', 'motivo', 'seg', 'opsOutro', 'implantador', 'respValor', 'fase', 'produto', 'decisao'];
-const DATES = ['gl', 'o2', 'o3', 'inicio'];
-const BOOLS = ['o2ok', 'o3ok', 'churn'];
+const STR = ['nome', 'etapa', 'lider', 'motivo', 'seg', 'opsOutro', 'implantador', 'respValor', 'fase', 'produto', 'decisao', 'conclusaoObs'];
+const DATES = ['gl', 'o2', 'o3', 'inicio', 'conclusao'];
+const BOOLS = ['o2ok', 'o3ok', 'churn', 'concluido'];
 const OBJS = ['crono', 'check', 'ctext', 'marcos'];
 const ARRS = ['ops', 'tarefas'];
 export const CLIENT_KEYS = new Set([...STR, ...DATES, ...BOOLS, ...OBJS, ...ARRS, 'col']);
@@ -47,7 +47,7 @@ export function clientPatch(p) {
   for (const [k, v] of Object.entries(p)) {
     if (!CLIENT_KEYS.has(k)) continue;
     if (k === 'col') { if (!COLS.includes(v)) throw new HttpError(400, 'Status inválido.'); out[k] = v; }
-    else if (STR.includes(k)) out[k] = text(v, k === 'motivo' ? 5000 : 300, k);
+    else if (STR.includes(k)) out[k] = text(v, k === 'motivo' || k === 'conclusaoObs' ? 5000 : 300, k);
     else if (DATES.includes(k)) { if (v && !(typeof v === 'string' && isoDate.test(v))) throw new HttpError(400, `Data inválida: ${k}.`); out[k] = v || ''; }
     else if (BOOLS.includes(k)) out[k] = !!v;
     else if (OBJS.includes(k)) { if (!v || typeof v !== 'object' || Array.isArray(v)) throw new HttpError(400, `Campo inválido: ${k}.`); out[k] = json(v); }
@@ -56,6 +56,20 @@ export function clientPatch(p) {
   if ('nome' in out && !out.nome.trim()) out.nome = 'Sem nome';
   if (JSON.stringify(out).length > 300000) throw new HttpError(413, 'Alteração muito grande.');
   return out;
+}
+
+// Controle de tempo
+export const ATIVIDADES = ['Agenda de valor com o cliente', 'Preparação de agenda', 'Checklist de Geração de Valor', 'Acompanhamento / follow-up',
+  'Reunião interna', 'Análise de chamados', 'Treinamento', 'Documentação / relatório', 'Outros'];
+export function atividade(v) {
+  if (!ATIVIDADES.includes(v)) throw new HttpError(400, 'Atividade inválida.');
+  return v;
+}
+// Data e hora em ISO (ex.: 2026-11-30T14:05:00.000Z).
+export function timestamp(v, field = 'data') {
+  const d = typeof v === 'string' && v.length <= 40 ? new Date(v) : null;
+  if (!d || isNaN(d) || d.getUTCFullYear() < 2020 || d.getUTCFullYear() > 2100) throw new HttpError(400, `Data e hora inválidas (${field}).`);
+  return d;
 }
 
 // Usuários

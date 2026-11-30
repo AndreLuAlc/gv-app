@@ -66,6 +66,19 @@ const SCHEMA = [
      created_at timestamptz not null default now(),
      updated_at timestamptz not null default now(),
      last_login timestamptz)`,
+  // Controle de tempo: fim vazio = atividade em andamento (no máximo uma por usuário).
+  `create table if not exists gv_time (
+     id text primary key,
+     client_id text not null references gv_clients(id) on delete cascade,
+     user_id text not null,
+     user_name text not null,
+     atividade text not null,
+     descricao text not null default '',
+     inicio timestamptz not null,
+     fim timestamptz,
+     created_at timestamptz not null default now())`,
+  `create index if not exists gv_time_client_idx on gv_time (client_id, inicio desc)`,
+  `create index if not exists gv_time_user_idx on gv_time (user_id, inicio desc)`,
   `create index if not exists gv_login_attempts_idx on gv_login_attempts (ip, ts)`
 ];
 

@@ -1,10 +1,12 @@
 # Geração de Valor | nstech
 
-Aplicação web do time de Geração de Valor, com três abas:
+Aplicação web do time de Geração de Valor, com cinco abas:
 
 - **Roteiro:** o conceito de Geração de Valor e o passo a passo para conduzir a agenda com o cliente.
 - **Perguntas e Respostas:** o roteiro da agenda de valor, salvo por cliente, com impressão em PDF.
-- **Clientes:** o painel por etapa. Os cards são arrastáveis, têm os marcos P/C/T e abrem uma ficha com resumo, jornada, cronograma, checklist Pré Go-Live, tarefas, apontamentos e agenda de valor.
+- **Clientes:** o painel por etapa. Os cards são arrastáveis, têm os marcos P/C/T e o sinal do Checklist de Geração de Valor (✓ feito, n/54 em andamento, — não iniciado). Cada card abre uma ficha com resumo, jornada, cronograma, checklist, tarefas, apontamentos, agenda de valor e tempo.
+- **Concluídos:** os projetos encerrados pelo botão **Concluir projeto** da ficha, agrupados por mês, ano ou responsável, com **Expandir tudo** e **Recolher tudo**. Um projeto concluído sai do painel e pode ser reaberto.
+- **Tempo:** o cronômetro por projeto e atividade (aparece no topo da tela), o lançamento manual e o relatório de esforço por período, projeto, atividade e pessoa, com exportação para planilha (CSV).
 
 Todos os dados ficam num banco Postgres e são compartilhados entre todos os usuários do time. O painel se atualiza sozinho a cada 15 segundos.
 

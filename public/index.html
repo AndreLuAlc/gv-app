@@ -18,6 +18,13 @@
     <div class="who">
       <span class="sync" id="syncState" data-s="loading" role="status" aria-live="polite">Carregando…</span>
       <span>Olá, <b id="whoName"></b></span>
+      <span class="timer" id="timerBox" hidden>
+        <span class="timer-dot" aria-hidden="true"></span>
+        <b id="timerClock">0:00:00</b>
+        <span class="timer-what" id="timerWhat"></span>
+        <button type="button" class="btn-head" id="timerStop">Parar</button>
+      </span>
+      <button type="button" class="btn-head" id="btnTimer">Iniciar atividade</button>
       <button type="button" class="btn-head" id="btnUsers" hidden>Usuários</button>
       <button type="button" class="btn-head" id="btnPassword">Trocar senha</button>
       <button type="button" class="btn-head" id="btnLogout">Sair</button>
@@ -26,6 +33,8 @@
       <button class="tab" role="tab" id="tab-roteiro" aria-controls="panel-roteiro" data-tab="roteiro">Roteiro</button>
       <button class="tab" role="tab" id="tab-perguntas" aria-controls="panel-perguntas" data-tab="perguntas">Perguntas e Respostas</button>
       <button class="tab" role="tab" id="tab-clientes" aria-controls="panel-clientes" data-tab="clientes">Clientes</button>
+      <button class="tab" role="tab" id="tab-concluidos" aria-controls="panel-concluidos" data-tab="concluidos">Concluídos</button>
+      <button class="tab" role="tab" id="tab-tempo" aria-controls="panel-tempo" data-tab="tempo">Tempo</button>
     </nav>
   </div>
 </header>
@@ -324,6 +333,13 @@
   <div class="actionbar">
     <button type="button" class="btn btn-primary" id="btnNewClient">Novo projeto</button>
     <input class="ctl search" id="search" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente">
+    <select class="ctl filter" id="chkFilter" aria-label="Filtrar pelo checklist">
+      <option value="">Checklist: todos</option>
+      <option value="done">Checklist feito</option>
+      <option value="pend">Checklist não feito</option>
+      <option value="part">Checklist em andamento</option>
+      <option value="none">Checklist não iniciado</option>
+    </select>
     <span class="grow">Arraste os cards entre as colunas para atualizar o status. Clique em um card para abrir a ficha. As alterações aparecem para todo o time.</span>
     <button type="button" class="btn" id="btnExport">Exportar backup</button>
     <button type="button" class="btn" id="btnImport">Importar dados</button>
@@ -340,6 +356,8 @@
       <span><i class="dot c">C</i>Chamado (GL+15)</span>
       <span><i class="dot t">T</i>Tombado (GL+21)</span>
       <span><i class="churn" aria-hidden="true"></i>Risco churn</span>
+      <span class="kicons" style="margin:0;font-weight:400;font-size:12.5px"><span class="chk-ic done" data-icon="check"></span>Checklist feito</span>
+      <span class="kicons" style="margin:0;font-weight:400;font-size:12.5px"><span class="chk-ic none" data-icon="check"></span>Checklist não feito</span>
       <span class="kicons" style="margin:0;font-weight:400;font-size:12.5px"><span class="open" data-icon="task"></span>Tarefas em aberto</span>
       <span class="kicons" style="margin:0;font-weight:400;font-size:12.5px"><span class="note-ic" data-icon="note"></span>Apontamentos</span>
     </div>
@@ -347,7 +365,106 @@
   <div class="board" id="board"><div class="loading">Carregando clientes…</div></div>
 </div>
 
+<!-- =============================== CONCLUÍDOS =============================== -->
+<div class="panel" id="panel-concluidos" role="tabpanel" aria-labelledby="tab-concluidos">
+  <div class="actionbar">
+    <input class="ctl search" id="cSearch" type="search" placeholder="Buscar projeto concluído" aria-label="Buscar projeto concluído">
+    <label class="inline-lbl" for="cGroup">Agrupar por</label>
+    <select class="ctl filter" id="cGroup">
+      <option value="mes">Mês de conclusão</option>
+      <option value="ano">Ano de conclusão</option>
+      <option value="resp">Responsável Valor</option>
+      <option value="none">Sem agrupamento</option>
+    </select>
+    <span class="grow">Para concluir um projeto, abra a ficha dele na aba Clientes e clique em “Concluir projeto”.</span>
+    <button type="button" class="btn" id="cExpand">Expandir tudo</button>
+    <button type="button" class="btn" id="cCollapse">Recolher tudo</button>
+  </div>
+  <main class="wrap">
+    <div class="sec-head"><div class="eyebrow">PROJETOS ENCERRADOS</div><h2>Projetos concluídos</h2><p id="cSum"></p></div>
+    <div class="kpis" id="cKpis"></div>
+    <div id="cList"><div class="loading">Carregando…</div></div>
+  </main>
+</div>
+
+<!-- =============================== TEMPO =============================== -->
+<div class="panel" id="panel-tempo" role="tabpanel" aria-labelledby="tab-tempo">
+  <div class="actionbar">
+    <button type="button" class="btn btn-primary" id="tStart">Iniciar atividade</button>
+    <button type="button" class="btn" id="tManual">Lançar tempo manualmente</button>
+    <span class="grow">Inicie o cronômetro quando começar uma atividade e pare ao terminar. Esqueceu? Lance o tempo manualmente ou edite o registro.</span>
+    <button type="button" class="btn" id="tCsv">Exportar planilha (CSV)</button>
+  </div>
+  <main class="wrap">
+    <div class="sec-head"><div class="eyebrow">CONTROLE DE TEMPO</div><h2>Relatório de esforço</h2><p>Quanto tempo foi dedicado a cada projeto e atividade no período escolhido.</p></div>
+    <div class="card a-navy t-filters">
+      <div><label class="lbl" for="tPeriod">Período</label>
+        <select class="ctl" id="tPeriod">
+          <option value="month">Este mês</option>
+          <option value="lastmonth">Mês passado</option>
+          <option value="week">Esta semana</option>
+          <option value="30">Últimos 30 dias</option>
+          <option value="90">Últimos 90 dias</option>
+          <option value="year">Este ano</option>
+          <option value="all">Todo o período</option>
+          <option value="custom">Personalizado</option>
+        </select></div>
+      <div><label class="lbl" for="tFrom">De</label><input class="ctl" id="tFrom" type="date"></div>
+      <div><label class="lbl" for="tTo">Até</label><input class="ctl" id="tTo" type="date"></div>
+      <div><label class="lbl" for="tUser">Pessoa</label><select class="ctl" id="tUser"><option value="">Todas</option></select></div>
+      <div><label class="lbl" for="tClient">Projeto</label><select class="ctl" id="tClient"><option value="">Todos</option></select></div>
+      <div><label class="lbl" for="tAtv">Atividade</label><select class="ctl" id="tAtv"><option value="">Todas</option></select></div>
+    </div>
+    <div class="kpis" id="tKpis"></div>
+    <div class="t-grid">
+      <section><h3 class="t-h3">Por projeto</h3><div id="tByClient"></div></section>
+      <section><h3 class="t-h3">Por atividade</h3><div id="tByAtv"></div><h3 class="t-h3" style="margin-top:18px">Por pessoa</h3><div id="tByUser"></div></section>
+    </div>
+    <h3 class="t-h3" style="margin-top:24px">Registros</h3>
+    <div id="tEntries"><div class="loading">Carregando…</div></div>
+  </main>
+</div>
+
 <dialog class="drawer" id="drawer" aria-labelledby="drName"></dialog>
+
+<dialog class="modal" id="dlgConclude" aria-labelledby="ccTitle">
+  <form id="ccForm" novalidate>
+    <div class="md-head"><h2 id="ccTitle">Concluir projeto</h2><button type="button" class="btn btn-sm" data-close>Fechar</button></div>
+    <div class="md-body">
+      <p class="md-hint" style="margin:0 0 14px" id="ccInfo"></p>
+      <div class="md-stack">
+        <div><label class="lbl" for="cc-date">Data de conclusão</label><input class="ctl" id="cc-date" type="date" required></div>
+        <div><label class="lbl" for="cc-obs">Observação de encerramento (opcional)</label><textarea class="ctl" id="cc-obs" rows="3" maxlength="5000" placeholder="Ex.: TEP assinado, valor percebido pelo cliente, pendências repassadas para a Sustentação"></textarea></div>
+      </div>
+      <div class="form-error" id="cc-err" role="alert"></div>
+      <button class="btn btn-primary" type="submit">Concluir projeto</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="dlgTime" aria-labelledby="tmTitle">
+  <form id="tmForm" novalidate>
+    <div class="md-head"><h2 id="tmTitle">Iniciar atividade</h2><button type="button" class="btn btn-sm" data-close>Fechar</button></div>
+    <div class="md-body">
+      <div class="md-stack">
+        <div><label class="lbl" for="tm-client">Projeto</label><select class="ctl" id="tm-client" required></select></div>
+        <div><label class="lbl" for="tm-atv">Atividade</label><select class="ctl" id="tm-atv" required></select></div>
+        <div><label class="lbl" for="tm-desc">Descrição (opcional)</label><input class="ctl" id="tm-desc" maxlength="500" autocomplete="off" placeholder="Ex.: reunião de alinhamento com o gestor"></div>
+        <div class="tm-when">
+          <div><label class="lbl" for="tm-date">Data</label><input class="ctl" id="tm-date" type="date"></div>
+          <div><label class="lbl" for="tm-ini">Início</label><input class="ctl" id="tm-ini" type="time"></div>
+          <div><label class="lbl" for="tm-fim">Fim</label><input class="ctl" id="tm-fim" type="time"></div>
+        </div>
+        <p class="md-hint" id="tm-hint" style="margin:0"></p>
+      </div>
+      <div class="form-error" id="tm-err" role="alert"></div>
+      <div class="tm-actions">
+        <button class="btn btn-primary" type="submit" id="tm-save">Iniciar</button>
+        <button class="btn btn-danger" type="button" id="tm-del" hidden>Excluir registro</button>
+      </div>
+    </div>
+  </form>
+</dialog>
 
 <dialog class="modal" id="dlgPassword" aria-labelledby="pwTitle">
   <form id="pwForm" novalidate>
